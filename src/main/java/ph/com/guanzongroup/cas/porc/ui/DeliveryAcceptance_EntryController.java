@@ -1,6 +1,6 @@
 package ph.com.guanzongroup.cas.porc.ui;
 
-import org.guanzon.appdriver.agent.screen.ScreenSignals;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenSignals;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import ph.com.guanzongroup.cas.porc.ui.model.ModelDeliveryAcceptance_Attachment;
@@ -62,18 +62,18 @@ import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.FileChooser;
-import org.guanzon.appdriver.agent.ShowMessageFX;
-import org.guanzon.appdriver.base.CommonUtils;
-import org.guanzon.appdriver.base.GRiderCAS;
-import org.guanzon.appdriver.base.GuanzonException;
-import org.guanzon.appdriver.base.MiscUtil;
-import org.guanzon.appdriver.base.SQLUtil;
-import org.guanzon.appdriver.constant.EditMode;
+import ph.com.guanzongroup.appdriver.agent.ShowMessageFX;
+import ph.com.guanzongroup.appdriver.base.CommonUtils;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GuanzonException;
+import ph.com.guanzongroup.appdriver.base.MiscUtil;
+import ph.com.guanzongroup.appdriver.base.SQLUtil;
+import ph.com.guanzongroup.appdriver.constant.EditMode;
 import java.util.Map;
-import org.guanzon.appdriver.agent.screen.ScreenAccess;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenAccess;
 import ph.com.guanzongroup.cas.po.controller.PurchaseOrderReceivingCheck;
-import org.guanzon.appdriver.agent.screen.ScreenFooter;
-import org.guanzon.appdriver.agent.screen.ScreenInterface;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenFooter;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenInterface;
 import ph.com.guanzongroup.cas.porc.status.PurchaseOrderReceivingStatus;
 import org.json.simple.JSONObject;
 import java.util.ArrayList;
@@ -104,10 +104,10 @@ import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
-import org.guanzon.appdriver.agent.ShowDialogFX;
-import org.guanzon.appdriver.constant.DocumentType;
-import org.guanzon.appdriver.constant.RecordStatus;
-import org.guanzon.appdriver.constant.UserRight;
+import ph.com.guanzongroup.appdriver.agent.ShowDialogFX;
+import ph.com.guanzongroup.appdriver.constant.DocumentType;
+import ph.com.guanzongroup.appdriver.constant.RecordStatus;
+import ph.com.guanzongroup.appdriver.constant.UserRight;
 
 /**
  * FXML Controller class

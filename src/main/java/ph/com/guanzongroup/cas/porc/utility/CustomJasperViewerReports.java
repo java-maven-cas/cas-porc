@@ -24,7 +24,7 @@ import net.sf.jasperreports.export.*;
 import net.sf.jasperreports.swing.JRViewer;
 import net.sf.jasperreports.swing.JRViewerToolbar;
 import net.sf.jasperreports.view.JasperViewer;
-import org.guanzon.appdriver.agent.ShowMessageFX;
+import ph.com.guanzongroup.appdriver.agent.ShowMessageFX;
 
 public class CustomJasperViewerReports extends JasperViewer {
 

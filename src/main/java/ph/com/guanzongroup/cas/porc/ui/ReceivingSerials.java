@@ -1,6 +1,6 @@
 package ph.com.guanzongroup.cas.porc.ui;
 
-import org.guanzon.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
 import ph.com.guanzongroup.cas.porc.controller.PurchaseOrderReceiving;
 
 /**
