@@ -50,6 +50,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TableColumn;
@@ -190,6 +191,12 @@ public class DeliveryAcceptance_HistoryController implements Initializable, Scre
 
     @FXML
     private Label lblStatus, lblSource;
+    @FXML
+    private Label lblBarcode, lblDescription, lblBrand, lblModel, lblSupersede, lblExpiry, lblModelVariant;
+    @FXML
+    private TextField tfModelVariant;
+    @FXML
+    private CheckBox cbPreOwned;
 
     @FXML
     private TextArea taRemarks;
@@ -202,8 +209,24 @@ public class DeliveryAcceptance_HistoryController implements Initializable, Scre
     @FXML
     private ComboBox cmbAttachmentType;
 
+    /** What this industry's screen differs in (integsys had a copy per industry). */
+    private final ReceivingProfile poProfile;
+
+    /** The General screen. */
+    public DeliveryAcceptance_HistoryController() {
+        this(ReceivingProfile.GENERAL);
+    }
+
+    /** An industry's screen (see ReceivingIndustryScreens). */
+    protected DeliveryAcceptance_HistoryController(ReceivingProfile foProfile) {
+        poProfile = foProfile;
+    }
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        ReceivingProfileView.receiving(poProfile, lblBarcode, tfBarcode, lblDescription, tfDescription,
+                lblBrand, tfBrand, lblModel, tfModel, lblSupersede, tfSupersede, lblExpiry, dpExpiryDate,
+                lblModelVariant, tfModelVariant, cbPreOwned, btnSerials, tblBarcodeDetail);
 
         poPurchaseReceivingController = new ReceivingScreenControllers(oApp, null);
         poJSON = new JSONObject();
@@ -323,16 +346,10 @@ public class DeliveryAcceptance_HistoryController implements Initializable, Scre
                 }
             }
 
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/ph/com/guanzongroup/cas/porc/ui/DeliveryAcceptance_Serial.fxml"));
-            DeliveryAcceptance_SerialController controller = new DeliveryAcceptance_SerialController();
+            //the industry's serial window (Serial 1 / 2, IMEI, engine / frame, vehicle)
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(ReceivingSerials.fxml(poProfile)));
+            Object controller = ReceivingSerials.controller(poProfile, oApp, poPurchaseReceivingController.PurchaseOrderReceiving(), pnDetail + 1, true);
             loader.setController(controller);
-
-            if (controller != null) {
-                controller.setGRider(oApp);
-                controller.setObject(poPurchaseReceivingController.PurchaseOrderReceiving());
-                controller.setEntryNo(pnDetail + 1);
-                controller.isFinancing(true);
-            }
 
             Parent root = loader.load();
 
@@ -783,6 +800,15 @@ public class DeliveryAcceptance_HistoryController implements Initializable, Scre
             tfSupersede.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Supersede().getBarCode());
             tfBrand.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Brand().getDescription());
             tfModel.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Model().getDescription());
+            if (poProfile.searchesBrandModel() && (poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getStockId() == null || poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getStockId().isEmpty())) {
+                tfBrand.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Brand().getDescription()); //brand picked, model not yet
+            }
+            if (poProfile.isUnits()) {
+                tfModelVariant.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Variant().getDescription());
+            }
+            if (poProfile.hasPreOwned()) {
+                cbPreOwned.setSelected(!poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getOrderNo().isEmpty() && poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).PurchaseOrderMaster().getPreOwned());
+            }
             tfColor.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Color().getDescription());
             tfInventoryType.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().InventoryType().getDescription());
             tfMeasure.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Measure().getDescription());
@@ -995,7 +1021,7 @@ public class DeliveryAcceptance_HistoryController implements Initializable, Scre
                             details_data.add(
                                     new ModelDeliveryAcceptance_Detail(String.valueOf(lnCtr + 1),
                                             String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getOrderNo()),
-                                            String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getBarCode()),
+                                            String.valueOf(poProfile.isUnits() ? poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().Brand().getDescription() : poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getBarCode()),
                                             String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getDescription()),
                                             String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getUnitPrce(), true)),
                                             String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getOrderQty().doubleValue())),
@@ -1251,6 +1277,7 @@ public class DeliveryAcceptance_HistoryController implements Initializable, Scre
 
         btnSerials.setVisible(lbShow3);
         btnSerials.setManaged(lbShow3);
+        ReceivingProfileView.show(btnSerials.isVisible() && poProfile.hasSerials(), btnSerials); //no serials for SP, LP, Monarch
 
         //Unkown || Ready
         btnClose.setVisible(lbShow4);

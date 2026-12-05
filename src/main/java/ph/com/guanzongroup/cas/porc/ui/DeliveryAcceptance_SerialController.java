@@ -81,6 +81,14 @@ public class DeliveryAcceptance_SerialController implements Initializable {
     private TableView<ModelDeliveryAcceptance_SerialMP> tblViewDetail;
     @FXML
     private TableColumn tblRowNoDetail, tblIMEI1Detail, tblIMEI2Detail;
+    @FXML
+    private Label lblSerial1, lblSerial2;
+    /** MP / Appliances: the serials are IMEI 1 and IMEI 2, both required (integsys DeliveryAcceptance_SerialMP). */
+    private boolean pbImei;
+
+    public void setImei(boolean fbImei) {
+        pbImei = fbImei;
+    }
 
     public void setObject(PurchaseOrderReceiving foObject) {
         poPurchaseReceivingController = foObject;
@@ -101,6 +109,12 @@ public class DeliveryAcceptance_SerialController implements Initializable {
      */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        if (pbImei) {
+            lblSerial1.setText("IMEI 1");
+            lblSerial2.setText("IMEI 2");
+            tblIMEI1Detail.setText("IMEI 1");
+            tblIMEI2Detail.setText("IMEI 2");
+        }
 
         initTextFields();
         initDetailsGrid();
@@ -176,17 +190,17 @@ public class DeliveryAcceptance_SerialController implements Initializable {
             if (poPurchaseReceivingController.PurchaseOrderReceivingSerialList(lnCtr).getEntryNo() == pnEntryNo) {
                 if (poPurchaseReceivingController.PurchaseOrderReceivingSerialList(lnCtr).getSerial01() == null || poPurchaseReceivingController.PurchaseOrderReceivingSerialList(lnCtr).getSerial01().equals("")) {
                     poJSON.put("result", "error");
-                    lsMessage = "Serial 1 at row " + lnRow + " cannot be empty.";
+                    lsMessage = (pbImei ? "IMEI 1" : "Serial 1") + " at row " + lnRow + " cannot be empty.";
                     inform = true;
                     break;
 
                 }
-//                if (poPurchaseReceivingController.PurchaseOrderReceivingSerialList(lnCtr).getSerial02() == null || poPurchaseReceivingController.PurchaseOrderReceivingSerialList(lnCtr).getSerial02().equals("")) {
-//                    poJSON.put("result", "error");
-//                    lsMessage = "Serial 2 at row " + lnRow + " cannot be empty.";
-//                    inform = true;
-//                    break;
-//                }
+                if (pbImei && (poPurchaseReceivingController.PurchaseOrderReceivingSerialList(lnCtr).getSerial02() == null || poPurchaseReceivingController.PurchaseOrderReceivingSerialList(lnCtr).getSerial02().equals(""))) {
+                    poJSON.put("result", "error");
+                    lsMessage = "IMEI 2 at row " + lnRow + " cannot be empty.";
+                    inform = true;
+                    break;
+                }
                 
                 if (lsButton.equals("btnOkay")) {
 //                    if(poPurchaseReceivingController.Master().getPurpose().equals(PurchaseOrderReceivingStatus.Purpose.REPLACEMENT)){

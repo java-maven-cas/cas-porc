@@ -22,7 +22,7 @@ public class ReceivingScreensTest {
     public void everyScreenHasItsFxml() {
         ReceivingScreens screens = new ReceivingScreens();
         assertEquals("cas-porc", screens.getModule());
-        assertEquals(9, screens.getScreens().size());
+        assertEquals(97, screens.getScreens().size()); //17 General + 80 industry
         for (ScreenEntry entry : screens.getScreens()) {
             assertNotNull(entry.getFxml(), ReceivingScreens.class.getResource(entry.getFxml()));
             assertTrue(entry.getKeys().toString(), entry.getKeys().stream().anyMatch(k -> k.startsWith("ph.com.guanzongroup.integsys.views.")));
@@ -41,8 +41,11 @@ public class ReceivingScreensTest {
         java.io.File loDir = new java.io.File(System.getProperty("porc.src", "src/main/java"), "ph/com/guanzongroup/cas/porc/ui");
         org.junit.Assume.assumeTrue("sources not found from " + new java.io.File(".").getAbsolutePath(), loDir.isDirectory());
         for (ScreenEntry entry : new ReceivingScreens().getScreens()) {
+            //an industry screen (ReceivingIndustryScreens) is its General screen's code
+            Class<?> loCode = entry.getControllerClass().getEnclosingClass() == null
+                    ? entry.getControllerClass() : entry.getControllerClass().getSuperclass();
             String lsSource = new String(java.nio.file.Files.readAllBytes(
-                    new java.io.File(loDir, entry.getControllerClass().getSimpleName() + ".java").toPath()), "UTF-8");
+                    new java.io.File(loDir, loCode.getSimpleName() + ".java").toPath()), "UTF-8");
             java.util.Set<String> laDeclared = new java.util.TreeSet<>();
             for (org.guanzon.appdriver.agent.screen.ScreenAction action : entry.getActions()) {
                 laDeclared.add(action.getKey());
@@ -73,6 +76,26 @@ public class ReceivingScreensTest {
         assertTrue(loHistory.opensMonitor("Unposted PO Receiving"));
         assertTrue(loHistory.opensMonitor("Unpaid PO Receiving"));
         assertNotNull(DeliveryAcceptance_HistoryController.class.getMethod("retrieveBySystemMonitor", String.class));
+    }
+
+    @Test
+    public void returnAndReplacementHistoriesOpenTheirMonitors() throws Exception {
+        ScreenEntry loReturn = find(PurchaseOrderReturn_HistoryController.class);
+        assertTrue(loReturn.opensMonitor("UnPosted PO Return"));
+        assertTrue(loReturn.opensMonitor("UnSettled PO Return"));
+        assertNotNull(PurchaseOrderReturn_HistoryController.class.getMethod("retrieveBySystemMonitor", String.class));
+        ScreenEntry loReplacement = find(POReplacement_HistoryController.class);
+        assertTrue(loReplacement.opensMonitor("UnPosted PO Replacement"));
+        assertNotNull(POReplacement_HistoryController.class.getMethod("retrieveBySystemMonitor", String.class));
+    }
+
+    private static ScreenEntry find(Class<?> foController) {
+        for (ScreenEntry loEntry : new ReceivingScreens().getScreens()) {
+            if (loEntry.getControllerClass() == foController) {
+                return loEntry;
+            }
+        }
+        throw new AssertionError(foController.getSimpleName() + " not registered");
     }
 
     @Test

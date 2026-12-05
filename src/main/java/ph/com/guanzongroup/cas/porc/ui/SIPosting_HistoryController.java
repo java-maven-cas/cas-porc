@@ -157,6 +157,8 @@ public class SIPosting_HistoryController implements Initializable, ScreenInterfa
     @FXML
     private Label lblSource, lblStatus, lblJEStatus;
     @FXML
+    private Label lblBarcode, lblSupersede, lblMeasure, lblExpiry;
+    @FXML
     private Button btnBrowse, btnSave, btnHistory, btnClose, btnArrowLeft, btnArrowRight, btnSerials;
     @FXML
     private TextField tfSearchSupplier, tfSearchReferenceNo, tfSearchReceiveBranch, tfTransactionNo, tfSupplier, tfBranch, tfTrucking, tfReferenceNo,
@@ -187,8 +189,23 @@ public class SIPosting_HistoryController implements Initializable, ScreenInterfa
     @FXML
     private ImageView imageView;
 
+    /** What this industry's screen differs in (integsys had a copy per industry). */
+    private final ReceivingProfile poProfile;
+
+    /** The General screen. */
+    public SIPosting_HistoryController() {
+        this(ReceivingProfile.GENERAL);
+    }
+
+    /** An industry's screen (see ReceivingIndustryScreens). */
+    protected SIPosting_HistoryController(ReceivingProfile foProfile) {
+        poProfile = foProfile;
+    }
+
     @Override
     public void initialize(URL location, ResourceBundle resources) {
+        ReceivingProfileView.siPosting(poProfile, lblBarcode, lblSupersede, tfSupersede, lblMeasure, tfMeasure,
+                lblExpiry, dpExpiryDate, btnSerials, tblBarcodeDetail);
         poPurchaseReceivingController = new ReceivingScreenControllers(oApp, null);
         poJSON = new JSONObject();
         poJSON = poPurchaseReceivingController.PurchaseOrderReceiving().InitTransaction(); // Initialize transaction
@@ -415,18 +432,12 @@ public class SIPosting_HistoryController implements Initializable, ScreenInterfa
                 ShowMessageFX.Warning(null, pxeModuleName, (String) poJSON.get("message"));
                 return;
             }
-            DeliveryAcceptance_SerialController controller = new DeliveryAcceptance_SerialController();
-            if (controller != null) {
-                controller.setGRider(oApp);
-                controller.setObject(poPurchaseReceivingController.PurchaseOrderReceiving());
-                controller.setEntryNo(pnDetail + 1);
-                controller.isFinancing(true);
-            }
+            Object controller = ReceivingSerials.controller(poProfile, oApp, poPurchaseReceivingController.PurchaseOrderReceiving(), pnDetail + 1, true); //the industry's serial window
 //            stageSerial.setOnHidden(event -> {
 //                moveNext();
 //            });
 
-            stageSerial.showDialog((Stage) btnBrowse.getScene().getWindow(), getClass().getResource("/ph/com/guanzongroup/cas/porc/ui/DeliveryAcceptance_Serial.fxml"), controller, "Inventory Serial", true, false, false);
+            stageSerial.showDialog((Stage) btnBrowse.getScene().getWindow(), getClass().getResource(ReceivingSerials.fxml(poProfile)), controller, "Inventory Serial", true, false, false);
             if (stageSerial.getScene() != null) {
                 setKeyEventSerial(stageSerial.getScene());
             } else {
@@ -788,10 +799,10 @@ public class SIPosting_HistoryController implements Initializable, ScreenInterfa
             String lsExpiryDate = CustomCommonUtil.formatDateToShortString(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getExpiryDate());
             dpExpiryDate.setValue(CustomCommonUtil.parseDateStringToLocalDate(lsExpiryDate, "yyyy-MM-dd"));
 
-            tfBarcode.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().getBarCode());
+            tfBarcode.setText(poProfile.hasBarcode() ? poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().getBarCode() : poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Brand().getDescription()); //MC / Car show the brand
             tfDescription.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().getDescription());
             tfSupersede.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Supersede().getBarCode());
-            tfMeasure.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Measure().getDescription());
+            tfMeasure.setText(poProfile.getItemEntry() == ReceivingProfile.ItemEntry.BARCODE_BRAND_MODEL ? poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Brand().getDescription() : poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Measure().getDescription()); //MP / Appliances show the brand here
             tfOrderNo.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getOrderNo());
             tfCost.setText(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getUnitPrce(), true));
             Platform.runLater(() -> {
@@ -1077,7 +1088,7 @@ public class SIPosting_HistoryController implements Initializable, ScreenInterfa
                                 details_data.add(
                                         new ModelDeliveryAcceptance_Detail(String.valueOf(lnCtr + 1),
                                                 String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getOrderNo()),
-                                                String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getBarCode()),
+                                                String.valueOf(poProfile.isUnits() ? poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().Brand().getDescription() : poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getBarCode()),
                                                 String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getDescription()),
                                                 String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getUnitPrce(), true)),
                                                 String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getOrderQty().doubleValue())),
@@ -1281,6 +1292,7 @@ public class SIPosting_HistoryController implements Initializable, ScreenInterfa
         JFXUtil.setDisabled(true, apMaster, apDetail, apJEMaster, apJEDetail);
         // Manage visibility and managed state of other buttons
         JFXUtil.setButtonsVisibility(lbShow, btnSerials, btnHistory);
+        ReceivingProfileView.show(btnSerials.isVisible() && poProfile.hasSerials(), btnSerials); //no serials for SP, LP, Monarch
     }
 
     private void initAttachmentPreviewPane() {

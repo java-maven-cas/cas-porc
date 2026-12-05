@@ -65,11 +65,11 @@
                                                               <RowConstraints maxHeight="-Infinity" minHeight="-Infinity" prefHeight="28.0" vgrow="SOMETIMES"/>
                                                           </rowConstraints>
                                                           <children>
-                                                              <Label text="Serial 1" GridPane.rowIndex="2">
+                                                              <Label fx:id="lblSerial1" text="Serial 1" GridPane.rowIndex="2">
                                              <font>
                                                 <Font size="12.0"/>
                                              </font></Label>
-                                                              <Label text="Serial 2" GridPane.rowIndex="3">
+                                                              <Label fx:id="lblSerial2" text="Serial 2" GridPane.rowIndex="3">
                                              <font>
                                                 <Font size="12.0"/>
                                              </font></Label>
@@ -123,4 +123,4 @@
         <URL value="@../css/StyleSheet.css"/>
         <URL value="@../css/Tables.css"/>
     </stylesheets>
-</AnchorPane>
+</AnchorPane>

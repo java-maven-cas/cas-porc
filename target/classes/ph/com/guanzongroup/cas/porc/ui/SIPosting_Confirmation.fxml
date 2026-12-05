@@ -358,23 +358,23 @@
                                                                                     <Font size="12.0"/>
                                                                                  </font>
                                                                                                         </Label>
-                                                                                                        <Label text="Barcode" GridPane.rowIndex="1">
+                                                                                                        <Label fx:id="lblBarcode" text="Barcode" GridPane.rowIndex="1">
                                                                                  <font>
                                                                                     <Font size="12.0"/>
                                                                                  </font>
                                                                                                         </Label>
-                                                                                                        <Label text="Description" GridPane.rowIndex="2">
+                                                                                                        <Label fx:id="lblDescription" text="Description" GridPane.rowIndex="2">
                                                                                  <font>
                                                                                     <Font size="12.0"/>
                                                                                  </font>
                                                                                                         </Label>
-                                                                                                        <Label text="Measure" GridPane.rowIndex="4">
+                                                                                                        <Label fx:id="lblMeasure" text="Measure" GridPane.rowIndex="4">
                                                                                  <font>
                                                                                     <Font size="12.0"/>
                                                                                  </font>
                                                                               </Label>
-                                                                                                        <Label text="Exp. Date" GridPane.rowIndex="5"/>
-                                                                                                        <Label text="Supersede" GridPane.columnIndex="4" GridPane.rowIndex="1">
+                                                                                                        <Label fx:id="lblExpiry" text="Exp. Date" GridPane.rowIndex="5"/>
+                                                                                                        <Label fx:id="lblSupersede" text="Supersede" GridPane.columnIndex="4" GridPane.rowIndex="1">
                                                                                  <font>
                                                                                     <Font size="12.0"/>
                                                                                  </font>
@@ -713,4 +713,4 @@
         <URL value="@../css/StyleSheet.css"/>
         <URL value="@../css/Tables.css"/>
     </stylesheets>
-</AnchorPane>
+</AnchorPane>

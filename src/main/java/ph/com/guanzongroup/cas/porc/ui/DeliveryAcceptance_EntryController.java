@@ -37,6 +37,7 @@ import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Pagination;
 import javafx.scene.control.ProgressIndicator;
@@ -193,6 +194,12 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
 
     @FXML
     private Label lblStatus, lblSource;
+    @FXML
+    private Label lblBarcode, lblDescription, lblBrand, lblModel, lblSupersede, lblExpiry, lblModelVariant;
+    @FXML
+    private TextField tfModelVariant;
+    @FXML
+    private CheckBox cbPreOwned;
 
     @FXML
     private TextField tfTransactionNo, tfSupplier, tfTrucking, tfReferenceNo, tfTerm, tfDiscountRate,
@@ -227,8 +234,24 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
     /**
      * Initializes the controller class.
      */
+    /** What this industry's screen differs in (integsys had a copy per industry). */
+    private final ReceivingProfile poProfile;
+
+    /** The General screen. */
+    public DeliveryAcceptance_EntryController() {
+        this(ReceivingProfile.GENERAL);
+    }
+
+    /** An industry's screen (see ReceivingIndustryScreens). */
+    protected DeliveryAcceptance_EntryController(ReceivingProfile foProfile) {
+        poProfile = foProfile;
+    }
+
     @Override
     public void initialize(URL url, ResourceBundle rb) {
+        ReceivingProfileView.receiving(poProfile, lblBarcode, tfBarcode, lblDescription, tfDescription,
+                lblBrand, tfBrand, lblModel, tfModel, lblSupersede, tfSupersede, lblExpiry, dpExpiryDate,
+                lblModelVariant, tfModelVariant, cbPreOwned, btnSerials, tblBarcodeDetail);
 
         poPurchaseReceivingController = new ReceivingScreenControllers(oApp, null);
         poJSON = new JSONObject();
@@ -374,18 +397,10 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
                 }
             }
 
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/ph/com/guanzongroup/cas/porc/ui/DeliveryAcceptance_Serial.fxml"));
-            DeliveryAcceptance_SerialController controller = new DeliveryAcceptance_SerialController();
+            //the industry's serial window (Serial 1 / 2, IMEI, engine / frame, vehicle)
+            FXMLLoader loader = new FXMLLoader(getClass().getResource(ReceivingSerials.fxml(poProfile)));
+            Object controller = ReceivingSerials.controller(poProfile, oApp, poPurchaseReceivingController.PurchaseOrderReceiving(), pnDetail + 1, false);
             loader.setController(controller);
-
-            if (controller != null) {
-                controller.setGRider(oApp);
-                controller.setObject(poPurchaseReceivingController.PurchaseOrderReceiving());
-                controller.setEntryNo(pnDetail + 1);
-            } else {
-                ShowMessageFX.Warning(null, pxeModuleName, "An error occurred while loading " + pxeModuleName + ". Please contact the system administrator for assistance.");
-                return;
-            }
 
             Parent root = loader.load();
 
@@ -1183,6 +1198,17 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
                     break;
                 case F3:
                     switch (lsID) {
+                        case "tfBrand":
+                            if (poProfile.searchesBrandModel()) {
+                                searchBrand(lsValue);
+                            }
+                            break;
+                        case "tfModel":
+                            if (poProfile.searchesBrandModel()) {
+                                searchModel(lsValue, true);
+                                return;
+                            }
+                            break;
 //                        case "tfCompany":
 //                            if (pnEditMode == EditMode.ADDNEW) {
 //                                if (poPurchaseReceivingController.PurchaseOrderReceiving().Master().getCompanyId() != null
@@ -1377,6 +1403,17 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
 
                 case F4:
                     switch (lsID) {
+                        case "tfBrand":
+                            if (poProfile.searchesBrandModel()) {
+                                searchBrand(lsValue);
+                            }
+                            break;
+                        case "tfModel":
+                            if (poProfile.searchesBrandModel()) {
+                                searchModel(lsValue, false);
+                                return;
+                            }
+                            break;
                         case "tfBarcode":
                             poJSON = poPurchaseReceivingController.PurchaseOrderReceiving().SearchBarcode(lsValue, true, pnDetail, false);
                             lnRow = (int) poJSON.get("row");
@@ -1910,6 +1947,43 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
         }
     }
 
+    /** Units: the brand of the current line (integsys DeliveryAcceptance_EntryMC). */
+    private void searchBrand(String fsValue) throws SQLException, GuanzonException {
+        poJSON = poPurchaseReceivingController.PurchaseOrderReceiving().SearchBrand(fsValue, false, pnDetail);
+        if ("error".equals(poJSON.get("result"))) {
+            ShowMessageFX.Warning(null, pxeModuleName, (String) poJSON.get("message"));
+            tfBrand.setText("");
+            return;
+        }
+        loadTableDetail();
+        Platform.runLater(() -> tfModel.requestFocus());
+    }
+
+    /**
+     * Units: the model of the line's brand, which picks the item.
+     *
+     * @param fbWithSupplier only the supplier's items (F3); false for F4
+     */
+    private void searchModel(String fsValue, boolean fbWithSupplier) throws SQLException, GuanzonException {
+        poJSON = poPurchaseReceivingController.PurchaseOrderReceiving().SearchModel(fsValue, false, pnDetail, fbWithSupplier);
+        int lnRow = poJSON.get("row") == null ? pnDetail : (int) poJSON.get("row");
+        if ("error".equals(poJSON.get("result"))) {
+            ShowMessageFX.Warning(null, pxeModuleName, (String) poJSON.get("message"));
+            if (pnDetail != lnRow) {
+                //the item is already on another line: go there
+                poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).setBrandId("");
+                pnDetail = lnRow;
+                loadRecordDetail();
+                tfReceiveQuantity.requestFocus();
+                return;
+            }
+            tfModel.setText("");
+            return;
+        }
+        loadTableDetail();
+        Platform.runLater(() -> tfReceiveQuantity.requestFocus());
+    }
+
     public void loadRecordDetail() {
         try {
             if (pnDetail < 0 || pnDetail > poPurchaseReceivingController.PurchaseOrderReceiving().getDetailCount() - 1) {
@@ -1918,6 +1992,18 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
             boolean lbFields = (poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getOrderNo().equals("") || poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getOrderNo() == null) && poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getEditMode() == EditMode.ADDNEW;
             tfBarcode.setDisable(!lbFields);
             tfDescription.setDisable(!lbFields);
+            if (poProfile.searchesBrandModel()) {
+                //units (integsys DeliveryAcceptance_EntryMC): a line whose serials are entered keeps its item
+                boolean lbItem = lbFields && "success".equals(poPurchaseReceivingController.PurchaseOrderReceiving().checkExistingSerialId(pnDetail + 1).get("result"));
+                tfBrand.setDisable(!lbItem);
+                tfModel.setDisable(!lbItem);
+                tfBrand.getStyleClass().remove("DisabledTextField");
+                tfModel.getStyleClass().remove("DisabledTextField");
+                if (!lbItem) {
+                    tfBrand.getStyleClass().add("DisabledTextField");
+                    tfModel.getStyleClass().add("DisabledTextField");
+                }
+            }
             if (lbFields) {
                 while (tfBarcode.getStyleClass().contains("DisabledTextField") || tfDescription.getStyleClass().contains("DisabledTextField")) {
                     tfBarcode.getStyleClass().remove("DisabledTextField");
@@ -1947,6 +2033,15 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
             tfSupersede.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Supersede().getBarCode());
             tfBrand.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Brand().getDescription());
             tfModel.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Model().getDescription());
+            if (poProfile.searchesBrandModel() && (poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getStockId() == null || poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getStockId().isEmpty())) {
+                tfBrand.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Brand().getDescription()); //brand picked, model not yet
+            }
+            if (poProfile.isUnits()) {
+                tfModelVariant.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Variant().getDescription());
+            }
+            if (poProfile.hasPreOwned()) {
+                cbPreOwned.setSelected(!poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getOrderNo().isEmpty() && poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).PurchaseOrderMaster().getPreOwned());
+            }
             tfColor.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Color().getDescription());
             tfInventoryType.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().InventoryType().getDescription());
             tfMeasure.setText(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).Inventory().Measure().getDescription());
@@ -2505,7 +2600,7 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
                             details_data.add(
                                     new ModelDeliveryAcceptance_Detail(String.valueOf(lnCtr + 1),
                                             String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getOrderNo()),
-                                            String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getBarCode()),
+                                            String.valueOf(poProfile.isUnits() ? poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().Brand().getDescription() : poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getBarCode()),
                                             String.valueOf(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).Inventory().getDescription()),
                                             String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getUnitPrce(), true)),
                                             String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(lnCtr).getOrderQty().doubleValue())),
@@ -2663,6 +2758,7 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
 
         btnSerials.setVisible(lbShow);
         btnSerials.setManaged(lbShow);
+        ReceivingProfileView.show(btnSerials.isVisible() && poProfile.hasSerials(), btnSerials); //no serials for SP, LP, Monarch
 
         btnUpdate.setVisible(lbShow2);
         btnUpdate.setManaged(lbShow2);
