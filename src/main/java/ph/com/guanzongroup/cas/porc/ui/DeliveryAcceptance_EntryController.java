@@ -200,6 +200,10 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
     private TextField tfModelVariant;
     @FXML
     private CheckBox cbPreOwned;
+    @FXML
+    private Label lblUnitType;
+    @FXML
+    private ComboBox<String> cmbUnitType;
 
     @FXML
     private TextField tfTransactionNo, tfSupplier, tfTrucking, tfReferenceNo, tfTerm, tfDiscountRate,
@@ -252,6 +256,7 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
         ReceivingProfileView.receiving(poProfile, lblBarcode, tfBarcode, lblDescription, tfDescription,
                 lblBrand, tfBrand, lblModel, tfModel, lblSupersede, tfSupersede, lblExpiry, dpExpiryDate,
                 lblModelVariant, tfModelVariant, cbPreOwned, btnSerials, tblBarcodeDetail);
+        ReceivingUnitTypeField.init(cmbUnitType, () -> poPurchaseReceivingController.PurchaseOrderReceiving(), () -> pnDetail, pxeModuleName);
 
         poPurchaseReceivingController = new ReceivingScreenControllers(oApp, null);
         poJSON = new JSONObject();
@@ -1783,6 +1788,7 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
         tfInventoryType.clear();
         tfMeasure.clear();
         tfCost.clear();
+        ReceivingUnitTypeField.clear(lblUnitType, cmbUnitType);
         tfOrderQuantity.clear();
         tfReceiveQuantity.clear();
         tfAttachmentNo.clear();
@@ -2051,6 +2057,7 @@ public class DeliveryAcceptance_EntryController implements Initializable, Screen
             tfOrderQuantity.setText(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getOrderQty().doubleValue()));
             tfReceiveQuantity.setText(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getQuantity().doubleValue()));
 
+            ReceivingUnitTypeField.load(lblUnitType, cmbUnitType, poPurchaseReceivingController.PurchaseOrderReceiving(), pnDetail);
             updateCaretPositions(apDetail);
         } catch (SQLException | GuanzonException ex) {
             Logger.getLogger(getClass().getName()).log(Level.SEVERE, MiscUtil.getException(ex), ex);

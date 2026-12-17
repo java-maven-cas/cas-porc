@@ -51,18 +51,20 @@ public class PurchaseOrderReturnStatus {
         11 Appliances
         12 Pedritos
      */
+    //WI-0021 RC-ISS-13 (owner, 2026-12-14): live Industry table codes, as in
+    //PurchaseOrderReceivingStatus.Industry and cas-po. Names are kept.
     public static class Industry  {
+        public static final String MOBILEPHONE = "00";   //Mobile Phone
         public static final String MOTORCYCLE  = "01";   //Motorcycle   / SP MC
-        public static final String MOBILEPHONE = "02";   //Cellphone    
-        public static final String CAR         = "03";   //CAR  / SP CAR / Honda
-        public static final String HOSPITALITY = "04";   //Hospitality       
-        public static final String CAR_Nissan  = "05";   //Auto Group - Nissan 
-        public static final String CAR_Any     = "06";   //Auto Group - Any 
-        public static final String GUANZON_Service     = "07";   //Guanzon Service office 
+        public static final String CAR         = "02";   //Auto Group - Honda Cars / SP CAR
+        public static final String HOSPITALITY = "03";   //Hospitality (Monarch)
+        public static final String LPFOOD      = "04";   //Pedritos Group
+        public static final String CAR_Nissan  = "05";   //Auto Group - Nissan
+        public static final String CAR_Any     = "06";   //Auto Group - Any
+        public static final String GUANZON_Service     = "07";   //Guanzon Service office
         public static final String MAINOFFICE  = "08";   //MainOffice
-        public static final String GENERAL     = "09";   //General     
-        public static final String ENGINEERING = "10";   //General         
-        public static final String APPLIANCES  = "11";   //Appliances      
-        public static final String LPFOOD      = "12";   //Food         
+        public static final String GENERAL     = "09";   //General
+        public static final String ENGINEERING = "10";   //Engineering (uses General for now)
+        public static final String APPLIANCES  = "11";   //Appliances
     }
 }

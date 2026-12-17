@@ -216,6 +216,10 @@ public class DeliveryAcceptance_ConfirmationController implements Initializable,
     private TextField tfModelVariant;
     @FXML
     private CheckBox cbPreOwned;
+    @FXML
+    private Label lblUnitType;
+    @FXML
+    private ComboBox<String> cmbUnitType;
 
     @FXML
     private TextArea taRemarks;
@@ -249,6 +253,7 @@ public class DeliveryAcceptance_ConfirmationController implements Initializable,
         ReceivingProfileView.receiving(poProfile, lblBarcode, tfBarcode, lblDescription, tfDescription,
                 lblBrand, tfBrand, lblModel, tfModel, lblSupersede, tfSupersede, lblExpiry, dpExpiryDate,
                 lblModelVariant, tfModelVariant, cbPreOwned, btnSerials, tblBarcodeDetail);
+        ReceivingUnitTypeField.init(cmbUnitType, () -> poPurchaseReceivingController.PurchaseOrderReceiving(), () -> pnDetail, pxeModuleName);
 
         poPurchaseReceivingController = new ReceivingScreenControllers(oApp, null);
         poJSON = new JSONObject();
@@ -2005,6 +2010,7 @@ public class DeliveryAcceptance_ConfirmationController implements Initializable,
             tfOrderQuantity.setText(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getOrderQty().doubleValue()));
             tfReceiveQuantity.setText(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getQuantity().doubleValue()));
 
+            ReceivingUnitTypeField.load(lblUnitType, cmbUnitType, poPurchaseReceivingController.PurchaseOrderReceiving(), pnDetail);
             updateCaretPositions(apDetail);
         } catch (SQLException | GuanzonException ex) {
             Logger.getLogger(getClass().getName()).log(Level.SEVERE, MiscUtil.getException(ex), ex);
@@ -2913,6 +2919,7 @@ public class DeliveryAcceptance_ConfirmationController implements Initializable,
         tfInventoryType.clear();
         tfMeasure.clear();
         tfCost.clear();
+        ReceivingUnitTypeField.clear(lblUnitType, cmbUnitType);
         tfOrderQuantity.clear();
         tfReceiveQuantity.clear();
 

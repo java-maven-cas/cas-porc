@@ -34,7 +34,8 @@ public class PurchaseOrderReceivingValidator implements GValidator{
     JSONObject poJSON;
     
     Model_POR_Master poMaster;
-    ArrayList<Model_POR_Detail> poDetail;
+    //Built here: setDetail cleared a null list (NPE waiting to happen)
+    ArrayList<Model_POR_Detail> poDetail = new ArrayList<>();
 
     String SOURCE_CD = InvTransCons.PURCHASE_RECEIVING;
     
@@ -58,6 +59,17 @@ public class PurchaseOrderReceivingValidator implements GValidator{
         poDetail.clear();
         for(int lnCtr = 0; lnCtr <= value.size() - 1; lnCtr++){
             poDetail.add((Model_POR_Detail) value.get(lnCtr));
+        }
+    }
+
+    /** The receiving lines, for industry rules that look at them (WI-0021). */
+    public void setDetailRows(java.util.List<?> foRows) {
+        poDetail.clear();
+        if (foRows == null) {
+            return;
+        }
+        for (Object loRow : foRows) {
+            poDetail.add((Model_POR_Detail) loRow);
         }
     }
 

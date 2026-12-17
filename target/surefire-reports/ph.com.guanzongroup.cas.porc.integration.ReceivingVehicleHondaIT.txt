@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: ph.com.guanzongroup.cas.porc.integration.ReceivingVehicleHondaIT
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.327 s -- in ph.com.guanzongroup.cas.porc.integration.ReceivingVehicleHondaIT

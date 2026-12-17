@@ -1,8 +1,8 @@
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreensTest.class
-ph\com\guanzongroup\cas\porc\validator\ValidatorFactoriesTest.class
 ph\com\guanzongroup\cas\porc\Metadata.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingFromOrderTest$Row.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingFromOrderTest.class
-ph\com\guanzongroup\cas\porc\ui\ReceivingScreensTest.class
 ph\com\guanzongroup\cas\porc\services\PorcControllersTest.class
+ph\com\guanzongroup\cas\porc\validator\ValidatorFactoriesTest.class
+ph\com\guanzongroup\cas\porc\ui\ReceivingScreensTest.class
 ph\com\guanzongroup\cas\porc\services\PorcModelsTest.class

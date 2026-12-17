@@ -200,6 +200,44 @@ public class Model_POR_Serial extends Model {
         return poInvSerialRegistration.getPlateNoP();
     }
     
+    //WI-0021 RC-ISS-02/04 (owner, 2026-12-14): while a receiving is Open its serial
+    //data is held on PO_Receiving_Serial; Inv_Serial is written on Confirm.
+    //The columns exist only after docs/sql/WI-0021-01 and the metadata XML update.
+    public static final String[] HOLDING_COLUMNS = {"sSerial01", "sSerial02", "sWHouseID", "cUnitType",
+        "cConditnx", "sPNPClrNo", "sCSRValNo", "sCStckrNo", "sPlateNoP"};
+
+    /** Whether this PC's metadata (and so the table) has the holding columns. */
+    public boolean hasHoldingColumns() {
+        try {
+            for (String lsColumn : HOLDING_COLUMNS) {
+                poEntity.findColumn(lsColumn);
+            }
+            return true;
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    /** A held value, or "" when it is not set or the column is missing. */
+    public String getHeldValue(String fsColumn) {
+        try {
+            poEntity.findColumn(fsColumn);
+        } catch (SQLException e) {
+            return "";
+        }
+        Object loValue = getValue(fsColumn);
+        return loValue == null ? "" : String.valueOf(loValue).trim();
+    }
+
+    public JSONObject setHeldValue(String fsColumn, String fsValue) {
+        return setValue(fsColumn, fsValue);
+    }
+
+    /** Whether the serial data of this row is held here (not yet in Inv_Serial). */
+    public boolean hasHeldSerial() {
+        return !getHeldValue("sSerial01").isEmpty() || !getHeldValue("sSerial02").isEmpty();
+    }
+
     @Override
     public String getNextCode() {
         return "";
