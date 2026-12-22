@@ -3,7 +3,7 @@
 -- Purpose : while a receiving is Open, its serial data stays on the receiving.
 --           Inv_Serial, Inv_Serial_Registration and Inv_Serial_Ledger rows are
 --           written on Confirm (or approval), not on Save.
--- Status  : DRAFT, NOT RUN. Test DB first, and only when the owner asks.
+-- Status  : RUN on the test DB (gcasys_dbf) 2026-12-14. NOT run on production.
 --           Production needs its own approval and goes in the deploy list.
 -- Types   : copied from the target columns in the test DB (2026-12-14):
 --           Inv_Serial.sSerial01/02 varchar(64), sWHouseID varchar(4),
