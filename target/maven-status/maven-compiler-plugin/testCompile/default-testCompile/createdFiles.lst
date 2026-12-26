@@ -6,6 +6,8 @@ ph\com\guanzongroup\cas\porc\integration\ItDatabase.class
 ph\com\guanzongroup\cas\porc\ui\FxmlImportsTest.class
 ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReturnRulesTest.class
 ph\com\guanzongroup\cas\porc\integration\ReceivingSparePartsIT.class
+ph\com\guanzongroup\cas\porc\controller\MatrixAuthTest.class
+ph\com\guanzongroup\cas\porc\controller\OfficerRetryTest.class
 ph\com\guanzongroup\cas\porc\integration\ReceivingSerialItBase.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingUnitTypeFieldTest.class
 ph\com\guanzongroup\cas\porc\validator\ReceivingLineRulesTest.class

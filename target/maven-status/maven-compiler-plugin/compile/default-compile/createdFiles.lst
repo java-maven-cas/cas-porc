@@ -83,6 +83,7 @@ ph\com\guanzongroup\cas\porc\ui\ReceivingUnitTypeField.class
 ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReturn_General.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingVerificationSpareParts.class
 ph\com\guanzongroup\cas\porc\ui\model\ModelDeliveryAcceptance_Main.class
+ph\com\guanzongroup\cas\porc\controller\MatrixAuth.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnHistoryFood.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_VerificationController$2.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$Status.class
