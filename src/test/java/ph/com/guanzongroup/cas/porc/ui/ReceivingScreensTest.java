@@ -22,10 +22,23 @@ public class ReceivingScreensTest {
     public void everyScreenHasItsFxml() {
         ReceivingScreens screens = new ReceivingScreens();
         assertEquals("cas-porc", screens.getModule());
-        assertEquals(97, screens.getScreens().size()); //17 General + 80 industry
+        assertEquals(98, screens.getScreens().size()); //18 General (WI-0025: return reports) + 80 industry
         for (ScreenEntry entry : screens.getScreens()) {
             assertNotNull(entry.getFxml(), ReceivingScreens.class.getResource(entry.getFxml()));
             assertTrue(entry.getKeys().toString(), entry.getKeys().stream().anyMatch(k -> k.startsWith("ph.com.guanzongroup.integsys.views.")));
+        }
+    }
+
+    @Test
+    public void everyReturnMenuObjectOpensAScreen() {
+        //WI-0025: the menu objects of the return menus already on the DB and of WI-0025-02-return-menus.sql
+        String[] laIndustries = {"", "MP", "MC", "SPMC", "Car", "SPCar", "MonarchFood", "LP", "Appliances"};
+        for (String lsStep : new String[]{"Entry", "Confirmation", "History"}) {
+            for (String lsIndustry : laIndustries) {
+                String lsKey = "ph.com.guanzongroup.integsys.views.PurchaseOrderReturn_" + lsStep + lsIndustry + "Controller";
+                long lnScreens = new ReceivingScreens().getScreens().stream().filter(e -> e.getKeys().contains(lsKey)).count();
+                assertEquals(lsKey, 1, lnScreens);
+            }
         }
     }
 

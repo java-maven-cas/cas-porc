@@ -159,8 +159,8 @@ public class StatusChangeValidator {
                     poJson.put("message", "Transaction was already confirmed.");
                     return poJson;
                 }
-                else if(!lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.OPEN)
-                        && !lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.RETURNED)){
+                //WI-0025 (F9): only an open return is confirmed; 7 Returned is not used
+                else if(!lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.OPEN)){
                     poJson.put("result", "error");
                     poJson.put("message", "Transaction confirmation failed! Please check transaction status.");
                     return poJson;
@@ -199,8 +199,8 @@ public class StatusChangeValidator {
                     return poJson;
                 }
                 //Allow confirmed to the the only transaction status to be cancelled
-                else if(!lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.CONFIRMED)
-                        && !lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.RETURNED)){
+                //WI-0025 (F9): only a confirmed return is cancelled
+                else if(!lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.CONFIRMED)){
                     poJson.put("result", "error");
                     poJson.put("message", "Transaction CANCELLATION failed! Please check transaction status.");
                     return poJson;
@@ -213,8 +213,8 @@ public class StatusChangeValidator {
                     return poJson;
                 }
                 //Allow open to the the only transaction status to be cancelled
-                else if(!lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.OPEN)
-                        && !lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.RETURNED)){
+                //WI-0025 (F9): only an open return is voided (its stock never moved)
+                else if(!lsCurrStat.equalsIgnoreCase(PurchaseOrderReturnStatus.OPEN)){
                     poJson.put("result", "error");
                     poJson.put("message", "Transaction tagging to VOID failed! Please check transaction status.");
                     return poJson;

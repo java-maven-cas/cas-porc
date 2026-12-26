@@ -9,12 +9,15 @@ D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReceivingValidatorFactory.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReceiving_MP.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturn_EntryController.java
+D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnReports.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReceiving_MC.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\POReturnPosting_Controller.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\SIPosting_ConfirmationController.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturn_HistoryController.java
+D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\ReturnAttachmentsPane.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\ReceivingUnitTypeField.java
+D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReturnRules.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\model\Model_POReturn_Master.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\model\ModelDeliveryAcceptance_SerialMC.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReceivingReportsController.java
@@ -30,6 +33,7 @@ D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\services\PurchaseOrderReceivingControllers.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\ReceivingUnitTypes.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\ReceivingScreens.java
+D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\controller\ReturnReportLayout.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\SIPosting_Controller.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\status\PurchaseOrderReturnStatus.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_EntryController.java
@@ -66,9 +70,11 @@ D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReceivingValidator.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\POReplacement_ConfirmationController.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReturnValidatorFactory.java
+D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturnReportController.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\ReceivingProfileView.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReturn_General.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\status\PurchaseOrderReceivingStatus.java
+D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnPrint.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\model\Model_POR_Detail.java
 D:\Guanzon\GMC SEG Folder - Maven\Computerized-Accounting-System\legacy\cas-porc\src\main\java\ph\com\guanzongroup\cas\porc\validator\ReceivingLineRules.java

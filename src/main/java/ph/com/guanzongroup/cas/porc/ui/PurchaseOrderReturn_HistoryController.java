@@ -129,6 +129,26 @@ public class PurchaseOrderReturn_HistoryController implements Initializable, Scr
     @FXML
     private TableColumn tblRowNoDetail, tblBarcodeDetail, tblDescriptionDetail, tblCostDetail,
             tblReceiveQuantityDetail, tblReturnQuantityDetail, tblTotalDetail;
+    //WI-0025 (PR-BR-010): quantities already returned and still returnable
+    @FXML
+    private TableColumn tblReturnedBeforeDetail, tblReturnableDetail;
+
+    //WI-0025 (PR-BR-040): the Attachments tab
+    @FXML
+    private TableView<?> tblAttachments;
+    @FXML
+    private TableColumn<?, ?> tblRowNoAttachment, tblFileNameAttachment;
+    @FXML
+    private TextField tfAttachmentNo;
+    @FXML
+    private javafx.scene.control.ComboBox<String> cmbAttachmentType;
+    @FXML
+    private StackPane stackPane1;
+    @FXML
+    private javafx.scene.image.ImageView imageView;
+    @FXML
+    private Button btnAddAttachment, btnRemoveAttachment, btnDownloadAttachment, btnArrowLeft, btnArrowRight;
+    private ReturnAttachmentsPane poAttachmentsPane;
 
     /**
      * Initializes the controller class.
@@ -160,6 +180,11 @@ public class PurchaseOrderReturn_HistoryController implements Initializable, Scr
         initTextFields();
         initDatePickers();
         initDetailsGrid();
+        //WI-0025 (PR-BR-040): the Attachments tab follows the loaded return
+        poAttachmentsPane = new ReturnAttachmentsPane(pxeModuleName,
+                () -> poPurchaseReturnController == null ? null : poPurchaseReturnController.PurchaseOrderReturn(),
+                tblAttachments, tblRowNoAttachment, tblFileNameAttachment, tfAttachmentNo, cmbAttachmentType,
+                stackPane1, imageView, btnAddAttachment, btnRemoveAttachment, btnDownloadAttachment, btnArrowLeft, btnArrowRight);
         initTableOnClick();
         clearTextFields();
         loadRecordMaster();
@@ -390,7 +415,7 @@ public class PurchaseOrderReturn_HistoryController implements Initializable, Scr
     }
 
     public void initDetailsGrid() {
-        JFXUtil.setColumnCenter(tblRowNoDetail, tblReceiveQuantityDetail, tblReturnQuantityDetail);
+        JFXUtil.setColumnCenter(tblRowNoDetail, tblReceiveQuantityDetail, tblReturnedBeforeDetail, tblReturnableDetail, tblReturnQuantityDetail);
         JFXUtil.setColumnLeft(tblBarcodeDetail, tblDescriptionDetail);
         JFXUtil.setColumnRight(tblCostDetail, tblTotalDetail);
         JFXUtil.setColumnsIndexAndDisableReordering(tblViewDetails);
@@ -641,14 +666,20 @@ public class PurchaseOrderReturn_HistoryController implements Initializable, Scr
                             } catch (Exception e) {
                             }
 
+                            //WI-0025 (PR-BR-010): received, already on other returns, still returnable
+                            int lnReceived = poPurchaseReturnController.PurchaseOrderReturn().getReceiveQty(lnCtr).intValue();
+                            int lnBefore = (int) poPurchaseReturnController.PurchaseOrderReturn().getReturnedBefore(lnCtr);
                             details_data.add(
                                     new ModelPurchaseOrderReturn_Detail(String.valueOf(lnCtr + 1),
                                             String.valueOf(barcodeOrSerial(lnCtr)),
                                             String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).Inventory().getDescription()),
                                             String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).getUnitPrce(), true)),
-                                            String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().getReceiveQty(lnCtr).intValue()),
+                                            String.valueOf(lnReceived),
+                                            String.valueOf(lnBefore),
+                                            String.valueOf(Math.max(lnReceived - lnBefore, 0)),
                                             String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).getQuantity().intValue()),
-                                            String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(lnTotal, true))) //identify total
+                                            String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(lnTotal, true)), //identify total
+                                            "")
                             );
                         }
 
@@ -710,6 +741,11 @@ public class PurchaseOrderReturn_HistoryController implements Initializable, Scr
             case PurchaseOrderReturnStatus.CANCELLED:
                 JFXUtil.setButtonsVisibility(false, btnPrint);
                 break;
+        }
+
+        //WI-0025 (PR-BR-040): the Attachments tab follows the loaded return
+        if (poAttachmentsPane != null) {
+            poAttachmentsPane.refresh(fnValue == EditMode.ADDNEW || fnValue == EditMode.UPDATE);
         }
     }
 }

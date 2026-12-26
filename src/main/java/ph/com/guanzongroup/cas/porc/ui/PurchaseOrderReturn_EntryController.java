@@ -143,6 +143,26 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
     @FXML
     private TableColumn tblRowNoDetail, tblBarcodeDetail, tblDescriptionDetail, tblCostDetail, tblReceiveQuantityDetail,
             tblReturnQuantityDetail, tblTotalDetail;
+    //WI-0025 (PR-BR-010): quantities already returned and still returnable
+    @FXML
+    private TableColumn tblReturnedBeforeDetail, tblReturnableDetail;
+
+    //WI-0025 (PR-BR-040): the Attachments tab
+    @FXML
+    private TableView<?> tblAttachments;
+    @FXML
+    private TableColumn<?, ?> tblRowNoAttachment, tblFileNameAttachment;
+    @FXML
+    private TextField tfAttachmentNo;
+    @FXML
+    private javafx.scene.control.ComboBox<String> cmbAttachmentType;
+    @FXML
+    private StackPane stackPane1;
+    @FXML
+    private javafx.scene.image.ImageView imageView;
+    @FXML
+    private Button btnAddAttachment, btnRemoveAttachment, btnDownloadAttachment, btnArrowLeft, btnArrowRight;
+    private ReturnAttachmentsPane poAttachmentsPane;
 
     /**
      * Initializes the controller class.
@@ -174,6 +194,11 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
         initTextFields();
         initDatePickers();
         initDetailsGrid();
+        //WI-0025 (PR-BR-040): the Attachments tab follows the loaded return
+        poAttachmentsPane = new ReturnAttachmentsPane(pxeModuleName,
+                () -> poPurchaseReturnController == null ? null : poPurchaseReturnController.PurchaseOrderReturn(),
+                tblAttachments, tblRowNoAttachment, tblFileNameAttachment, tfAttachmentNo, cmbAttachmentType,
+                stackPane1, imageView, btnAddAttachment, btnRemoveAttachment, btnDownloadAttachment, btnArrowLeft, btnArrowRight);
         initTableOnClick();
         clearTextFields();
         loadRecordMaster();
@@ -197,6 +222,7 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
         ScreenAccess.of(oApp, this)
                 .action("NEW", btnNew)
                 .action("UPDATE", btnUpdate)
+                .action("ATTACH", btnAddAttachment, btnRemoveAttachment)
                 .apply();
     }
 
@@ -961,7 +987,7 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
     }
 
     public void initDetailsGrid() {
-        JFXUtil.setColumnCenter(tblRowNoDetail, tblReceiveQuantityDetail, tblReturnQuantityDetail);
+        JFXUtil.setColumnCenter(tblRowNoDetail, tblReceiveQuantityDetail, tblReturnedBeforeDetail, tblReturnableDetail, tblReturnQuantityDetail);
         JFXUtil.setColumnLeft(tblBarcodeDetail, tblDescriptionDetail);
         JFXUtil.setColumnRight(tblCostDetail, tblTotalDetail);
 
@@ -1237,14 +1263,20 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
                             } catch (Exception e) {
                             }
 
+                            //WI-0025 (PR-BR-010): received, already on other returns, still returnable
+                            int lnReceived = poPurchaseReturnController.PurchaseOrderReturn().getReceiveQty(lnCtr).intValue();
+                            int lnBefore = (int) poPurchaseReturnController.PurchaseOrderReturn().getReturnedBefore(lnCtr);
                             details_data.add(
                                     new ModelPurchaseOrderReturn_Detail(String.valueOf(lnCtr + 1),
                                             String.valueOf(barcodeOrSerial(lnCtr)),
                                             String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).Inventory().getDescription()),
                                             String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).getUnitPrce(), true)),
-                                            String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().getReceiveQty(lnCtr).intValue()),
+                                            String.valueOf(lnReceived),
+                                            String.valueOf(lnBefore),
+                                            String.valueOf(Math.max(lnReceived - lnBefore, 0)),
                                             String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).getQuantity().intValue()),
-                                            String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(lnTotal, true))) //identify total
+                                            String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(lnTotal, true)), //identify total
+                                            "")
                             );
                         }
 
@@ -1309,6 +1341,8 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
         JFXUtil.setDisabled(!lbShow, dpTransactionDate, taRemarks, apDetail);
 
         switch (poPurchaseReturnController.PurchaseOrderReturn().Master().getTransactionStatus()) {
+            case PurchaseOrderReturnStatus.CONFIRMED: //WI-0025 (D6, F5): only an open return is edited
+            case PurchaseOrderReturnStatus.RETURNED:
             case PurchaseOrderReturnStatus.POSTED:
             case PurchaseOrderReturnStatus.PAID:
                 JFXUtil.setButtonsVisibility(false, btnUpdate);
@@ -1317,6 +1351,11 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
             case PurchaseOrderReturnStatus.CANCELLED:
                 JFXUtil.setButtonsVisibility(false, btnUpdate, btnPrint);
                 break;
+        }
+
+        //WI-0025 (PR-BR-040): the Attachments tab follows the loaded return
+        if (poAttachmentsPane != null) {
+            poAttachmentsPane.refresh(fnValue == EditMode.ADDNEW || fnValue == EditMode.UPDATE);
         }
     }
 }

@@ -6,6 +6,8 @@
 package ph.com.guanzongroup.cas.porc.controller;
 
 import ph.com.guanzongroup.cas.po.controller.PurchaseOrder;
+import ph.com.guanzongroup.cas.po.controller.PurchaseOrderAttachments;
+import ph.com.guanzongroup.appdriver.agent.systables.TransactionAttachment;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.event.ActionListener;
@@ -67,7 +69,9 @@ import ph.com.guanzongroup.cas.porc.model.Model_POReturn_Master;
 import ph.com.guanzongroup.cas.porc.services.PurchaseOrderReceivingControllers;
 import ph.com.guanzongroup.cas.porc.services.PurchaseOrderReturnControllers;
 import ph.com.guanzongroup.cas.porc.services.PurchaseOrderReturnModels;
+import ph.com.guanzongroup.cas.porc.status.PurchaseOrderReceivingStatus;
 import ph.com.guanzongroup.cas.porc.status.PurchaseOrderReturnStatus;
+import ph.com.guanzongroup.cas.porc.validator.PurchaseOrderReturnRules;
 import ph.com.guanzongroup.cas.porc.validator.PurchaseOrderReturnValidatorFactory;
 import ph.com.guanzongroup.cas.fund.tbj.TBJEntry;
 import ph.com.guanzongroup.cas.fund.tbj.TBJTransaction;
@@ -185,6 +189,10 @@ public class PurchaseOrderReturn extends Transaction{
             }
         }
         
+        //WI-0025 (PR-BR-040): a new return starts without the previous one's attachments
+        if (poAttachments != null) {
+            poAttachments.reset();
+        }
         return newTransaction();
     }
 
@@ -211,10 +219,19 @@ public class PurchaseOrderReturn extends Transaction{
         resetMaster();
         Detail().clear();
         Journal();
+        if (poAttachments != null) {
+            poAttachments.reset();
+        }
         return openTransaction(transactionNo);
     }
 
     public JSONObject UpdateTransaction() throws SQLException, GuanzonException {
+        //WI-0025 (D6, F5): Purchasing edits only an open return; Finance and printing as before
+        poJSON = PurchaseOrderReturnRules.checkUpdate(Master().getTransactionStatus(), pbIsFinance, pbIsPrint);
+        if (!"success".equals((String) poJSON.get("result"))) {
+            return poJSON;
+        }
+
         if(!pbWthParent){
             //Replaced script above by calling of method Arsiela 10-15-2025 09:25:01
             poJSON = seekApproval();
@@ -241,6 +258,14 @@ public class PurchaseOrderReturn extends Transaction{
             poJSON.put("result", "error");
             poJSON.put("message", "No transacton was loaded.");
             return poJSON;
+        }
+
+        //WI-0025 (PR-BR-019, D3): lines, receiving, quantities and serials, before any approval prompt
+        if (PurchaseOrderReturnStatus.OPEN.equals(Master().getTransactionStatus())) {
+            poJSON = checkConfirm();
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
         }
 
         MatrixAuthChecker check = null; 
@@ -322,6 +347,12 @@ public class PurchaseOrderReturn extends Transaction{
                     return poJSON;
                 }
             }
+
+            //WI-0025 (D5, PR-BR-018): supervisor level or higher; an encoder asks for a supervisor
+            poJSON = seekSupervisor();
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
         }
         //Set receive qty to Purchase Order
         poJSON = setValueToOthers(lsStatus);
@@ -338,12 +369,12 @@ public class PurchaseOrderReturn extends Transaction{
 
             for (Model loDetail : paDetail) {
                 Model_POReturn_Detail detail = (Model_POReturn_Detail) loDetail;
-                //TODO: make sure to replace the detail.InventorySerial().getLocation() with detail.InventorySerial().getWarehouseID
+                //WI-0025 (F2): the serial's warehouse, not its location code
                 if(detail.getSerialId().trim().length() > 0){
-                    loTrans.addSerial((String)poMaster.getValue("sIndstCdx"), detail.getSerialId(), false , detail.getUnitPrce().doubleValue(), detail.InventorySerial().getLocation());
+                    loTrans.addSerial((String)poMaster.getValue("sIndstCdx"), detail.getSerialId(), false , detail.getUnitPrce().doubleValue(), warehouseOf(detail));
                 }
                 else{
-                    loTrans.addDetail((String)poMaster.getValue("sIndstCdx"), detail.getStockId(), detail.PurchaseOrderMaster().getPreOwned() ? "1" : "0", detail.getQuantity().doubleValue(), 0, detail.getUnitPrce().doubleValue()); //FIX: Changed passing of quantity value and order quantity Arsiela 10-16-2025 14:22:00
+                    loTrans.addDetail((String)poMaster.getValue("sIndstCdx"), detail.getStockId(), conditionOf(detail), detail.getQuantity().doubleValue(), 0, detail.getUnitPrce().doubleValue()); //FIX: Changed passing of quantity value and order quantity Arsiela 10-16-2025 14:22:00
                 }
             }
             loTrans.saveTransaction();
@@ -389,6 +420,11 @@ public class PurchaseOrderReturn extends Transaction{
 
         String lsStatus = PurchaseOrderReturnStatus.RETURNED;
         boolean lbReturn = true;
+
+        //WI-0025 (D1, F9): 7 Returned is not used; the method stays for callers
+        if (lbReturn) {
+            return PurchaseOrderReturnRules.error(PurchaseOrderReturnRules.RETURN_NOT_USED);
+        }
 
         if (getEditMode() != EditMode.READY) {
             poJSON.put("result", "error");
@@ -614,6 +650,8 @@ public class PurchaseOrderReturn extends Transaction{
             poJournal.setWithUI(false);
             poJSON = poJournal.ConfirmTransaction("");
             if ("error".equals((String) poJSON.get("result"))) {
+                //WI-0025 (F6): undo the cache payable saved above
+                poGRider.rollbackTrans();
                 return poJSON;
             }
 
@@ -862,6 +900,20 @@ public class PurchaseOrderReturn extends Transaction{
             return poJSON;
         }
 
+        //WI-0025 (D5, PR-BR-028, PR-BR-029): a reason, and not yet picked up by Finance
+        poJSON = PurchaseOrderReturnRules.checkCancel(remarks, Master().isProcessed());
+        if (!"success".equals((String) poJSON.get("result"))) {
+            return poJSON;
+        }
+
+        //WI-0025 (D7, PR-FR-016): every returned serial must still be at the supplier
+        if (PurchaseOrderReturnStatus.CONFIRMED.equals(Master().getTransactionStatus())) {
+            poJSON = checkSerialsAtSupplier();
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
+        }
+
         MatrixAuthChecker check = null; 
         
         if(!pbWthParent){
@@ -941,6 +993,12 @@ public class PurchaseOrderReturn extends Transaction{
                     return poJSON;
                 }
             }
+
+            //WI-0025 (D5): supervisor level or higher cancels
+            poJSON = seekSupervisor();
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
         }
 
         if (PurchaseOrderReturnStatus.CONFIRMED.equals(Master().getTransactionStatus())) {
@@ -961,16 +1019,18 @@ public class PurchaseOrderReturn extends Transaction{
 
             for (Model loDetail : paDetail) {
                 Model_POReturn_Detail detail = (Model_POReturn_Detail) loDetail;
-                //TODO: make sure to replace the detail.InventorySerial().getLocation() with detail.InventorySerial().getWarehouseID
+                //WI-0025 (F2): same warehouse and condition as the confirm, so the same Inv_Master row is credited
                 if(detail.getSerialId().trim().length() > 0){
-                    loTrans.addSerial((String)poMaster.getValue("sIndstCdx"), detail.getSerialId(), false , detail.getUnitPrce().doubleValue(), detail.InventorySerial().getLocation());
+                    loTrans.addSerial((String)poMaster.getValue("sIndstCdx"), detail.getSerialId(), false , detail.getUnitPrce().doubleValue(), warehouseOf(detail));
                 }
                 else{
-                    loTrans.addDetail((String)poMaster.getValue("sIndstCdx"), detail.getStockId(), Master().PurchaseOrderReceivingMaster().getPurpose(), detail.getQuantity().doubleValue(),0 , detail.getUnitPrce().doubleValue()); //FIX: Changed passing of quantity value and order quantity Arsiela 10-16-2025 14:22:00
-    //                loTrans.addDetail((String)poMaster.getValue("sIndstCdx"), detail.getStockId(), (String)poMaster.getValue("cPurposex"), 0, (double)detail.getQuantity(), (double)detail.getUnitPrce());
+                    loTrans.addDetail((String)poMaster.getValue("sIndstCdx"), detail.getStockId(), conditionOf(detail), detail.getQuantity().doubleValue(),0 , detail.getUnitPrce().doubleValue()); //FIX: Changed passing of quantity value and order quantity Arsiela 10-16-2025 14:22:00
                 }
             }
             loTrans.saveTransaction();
+
+            //WI-0025 (D7): each serial goes back to where it was before the return
+            restoreSerialLocations();
 
             //change status
             poJSON = statusChange(poMaster.getTable(), (String) poMaster.getValue("sTransNox"), remarks, lsStatus, !lbCancelled, true);
@@ -1423,7 +1483,9 @@ public class PurchaseOrderReturn extends Transaction{
 
         PurchaseOrderReceiving object = new PurchaseOrderReceivingControllers(poGRider, logwrapr).PurchaseOrderReceiving();
         object.InitTransaction();
-        object.setTransactionStatus(PurchaseOrderReturnStatus.CONFIRMED + "" + PurchaseOrderReturnStatus.PAID + "" + PurchaseOrderReturnStatus.POSTED);
+        //WI-0025 (D2, PR-BR-001): confirmed receivings only (the receiving's own status code);
+        //posted, paid and returned receivings are no longer offered
+        object.setTransactionStatus(PurchaseOrderReturnRules.RECEIVING_STATUS);
         
         if(byCode){
             poJSON = object.searchTransaction(psIndustryId, psCompanyId, psCategorCd, Master().getSupplierId(), value, null);
@@ -1432,10 +1494,24 @@ public class PurchaseOrderReturn extends Transaction{
         }
         
         if ("success".equals((String) poJSON.get("result"))) {
+            //WI-0025 (D2): a receiving with nothing left to return is refused
+            if (returnableLineCount(object.Master().getTransactionNo()) <= 0) {
+                return PurchaseOrderReturnRules.error("Receiving " + object.Master().getTransactionNo()
+                        + " has nothing left to return: everything received is already on confirmed, posted or paid returns.");
+            }
             Master().setSourceNo(object.Master().getTransactionNo());
             Master().setSupplierId(object.Master().getSupplierId());
             Master().setAddressId(object.Master().getAddressId()); 
             Master().setContactId(object.Master().getContactId()); 
+            //WI-0025 (PR-BR-005): the rest of the header comes from the receiving. The receiving's
+            //discount amount is not copied: a part return would get all of it (rate only, Proposed)
+            Master().setCompanyId(object.Master().getCompanyId());
+            Master().setIndustryId(object.Master().getIndustryId());
+            Master().setCategoryCode(object.Master().getCategoryCode());
+            Master().isVatTaxable(object.Master().isVatTaxable());
+            Master().setDiscountRate(object.Master().getDiscountRate());
+            Master().isWithHoldingTax(object.Master().isTaxWithHold());
+            Master().setWithHoldingTax(object.Master().getWithHoldingTax());
         }
 
         return poJSON;
@@ -1651,6 +1727,7 @@ public class PurchaseOrderReturn extends Transaction{
         String lsDescription = "";
         String lsSourceNo = "";
         Double ldblUnitPrice = 0.00;
+        boolean lbVatable = false;
         
         if(stockId == null){
             poJSON.put("row", row);
@@ -1672,6 +1749,7 @@ public class PurchaseOrderReturn extends Transaction{
             lsUnitType = object.getSerial().PurchaseOrderReceivingDetails().getUnitType();
             ldblUnitPrice = object.getSerial().PurchaseOrderReceivingDetails().getUnitPrce().doubleValue();
             lsSourceNo = object.getSerial().PurchaseOrderReceivingDetails().getOrderNo();
+            lbVatable = object.getSerial().PurchaseOrderReceivingDetails().isVatable();
         } else {
             poJSON = object.getDetail().openRecord(Master().getSourceNo(), stockId);
             if ("error".equals((String) poJSON.get("result"))) {
@@ -1689,6 +1767,7 @@ public class PurchaseOrderReturn extends Transaction{
             lsDescription = object.getDetail().Inventory().getDescription();
             ldblUnitPrice = object.getDetail().getUnitPrce().doubleValue();
             lsSourceNo = object.getDetail().getOrderNo();
+            lbVatable = object.getDetail().isVatable();
         }
 
         poJSON = checkExistingStock(lsStockId, lsSerialId,lsDescription, row, false);
@@ -1701,6 +1780,7 @@ public class PurchaseOrderReturn extends Transaction{
         Detail(row).setUnitPrce(ldblUnitPrice);
         Detail(row).setUnitType(lsUnitType);
         Detail(row).setSourceNo(lsSourceNo);
+        Detail(row).isVatable(lbVatable); //WI-0025 (PR-BR-014): the receiving line's VAT flag
         
         poJSON.put("result", "success");
         return poJSON;
@@ -1716,36 +1796,419 @@ public class PurchaseOrderReturn extends Transaction{
                 return 0;
             }
             
-            if(Detail(row).getSerialId() != null && !"".equals(Detail(row).getSerialId())){
-                return 1;
-            }
-            
-            String lsSQL = " SELECT "
-                    + " a.nQuantity AS nQuantity "
-                    + " FROM PO_Receiving_Detail a " ;
-            lsSQL = MiscUtil.addCondition(lsSQL, " a.sTransNox = " + SQLUtil.toSQL(Master().getSourceNo())
-                                                    + " AND (a.sStockIDx = " + SQLUtil.toSQL(Detail(row).getStockId())
-                                                    + " OR a.sReplacID = " + SQLUtil.toSQL(Detail(row).getStockId()) + " ) "
-                                                    );
-            
-            ResultSet loRS = poGRider.executeQuery(lsSQL);
-            try {
-                if (MiscUtil.RecordCount(loRS) >= 0) {
-                    while (loRS.next()) {
-                        lnRecQty = lnRecQty + loRS.getDouble("nQuantity");
-                    }
-                }
-                MiscUtil.close(loRS);
-            } catch (SQLException e) {
-                lnRecQty = 0;
-            }
-            
-            return lnRecQty;
+            return receivedQuantity(row);
         } catch (SQLException ex) {
+            //WI-0025 (F4): the screens only show this number; the save and confirm checks use
+            //receivedQuantity, which reports the error
             Logger.getLogger(PurchaseOrderReturn.class.getName()).log(Level.SEVERE, MiscUtil.getException(ex), ex);
         }
         
         return lnRecQty;
+    }
+
+    /** Quantity received on the source receiving for the line's item (1 for a serial). */
+    private double receivedQuantity(int row) throws SQLException {
+        if(Master().getSourceNo() == null || "".equals(Master().getSourceNo())
+         || Detail(row).getStockId() == null || "".equals(Detail(row).getStockId())){
+            return 0;
+        }
+        if(Detail(row).getSerialId() != null && !"".equals(Detail(row).getSerialId())){
+            return 1;
+        }
+        String lsSQL = " SELECT IFNULL(SUM(a.nQuantity), 0) AS nQuantity FROM PO_Receiving_Detail a "
+                + " WHERE a.sTransNox = " + SQLUtil.toSQL(Master().getSourceNo())
+                + " AND (a.sStockIDx = " + SQLUtil.toSQL(Detail(row).getStockId())
+                + " OR a.sReplacID = " + SQLUtil.toSQL(Detail(row).getStockId()) + " ) ";
+        return sumOf(lsSQL);
+    }
+
+    /**
+     * WI-0025 (D3): quantity of the item (or serial) already on other confirmed,
+     * paid or posted returns of the same receiving.
+     */
+    private double returnedBefore(String stockId, String serialId) throws SQLException {
+        String lsSQL = " SELECT IFNULL(SUM(b.nQuantity), 0) AS nQuantity "
+                + " FROM PO_Return_Master a "
+                + " JOIN PO_Return_Detail b ON b.sTransNox = a.sTransNox "
+                + " WHERE a.cTranStat IN (" + PurchaseOrderReturnRules.sqlList(PurchaseOrderReturnRules.COUNTED_STATUSES) + ")"
+                + " AND a.sSourceNo = " + SQLUtil.toSQL(Master().getSourceNo())
+                + " AND a.sTransNox <> " + SQLUtil.toSQL(Master().getTransactionNo() == null ? "" : Master().getTransactionNo())
+                + " AND b.sStockIDx = " + SQLUtil.toSQL(stockId);
+        if (serialId != null && !"".equals(serialId)) {
+            lsSQL = lsSQL + " AND b.sSerialID = " + SQLUtil.toSQL(serialId);
+        }
+        return sumOf(lsSQL);
+    }
+
+    /** WI-0025 (D2): lines of a receiving that still have something to return. */
+    private int returnableLineCount(String receivingNo) throws SQLException {
+        String lsSQL = " SELECT COUNT(*) AS nQuantity FROM PO_Receiving_Detail a "
+                + " WHERE a.sTransNox = " + SQLUtil.toSQL(receivingNo)
+                + " AND a.nQuantity > IFNULL((SELECT SUM(d.nQuantity) FROM PO_Return_Master m "
+                + "     JOIN PO_Return_Detail d ON d.sTransNox = m.sTransNox "
+                + "     WHERE m.sSourceNo = a.sTransNox "
+                + "     AND m.cTranStat IN (" + PurchaseOrderReturnRules.sqlList(PurchaseOrderReturnRules.COUNTED_STATUSES) + ")"
+                + "     AND d.sStockIDx = IF(IFNULL(a.sReplacID, '') = '', a.sStockIDx, a.sReplacID)), 0)";
+        return (int) sumOf(lsSQL);
+    }
+
+    private double sumOf(String fsSQL) throws SQLException {
+        ResultSet loRS = poGRider.executeQuery(fsSQL);
+        if (loRS == null) {
+            throw new SQLException("Unable to read: " + poGRider.getMessage());
+        }
+        try {
+            return loRS.next() ? loRS.getDouble("nQuantity") : 0;
+        } finally {
+            MiscUtil.close(loRS);
+        }
+    }
+
+    /**
+     * WI-0025 (D3, PR-BR-011): problems with a serial: not in stock at the
+     * returning branch, or already on another open or confirmed return.
+     */
+    private List<String> serialProblems(String serialId, String label) throws SQLException {
+        List<String> laProblems = new ArrayList<>();
+        String lsSQL = " SELECT COUNT(*) AS nQuantity FROM Inv_Serial "
+                + " WHERE sSerialID = " + SQLUtil.toSQL(serialId)
+                + " AND sBranchCd = " + SQLUtil.toSQL(Master().getBranchCode())
+                + " AND cLocation IN (" + PurchaseOrderReturnRules.sqlList(PurchaseOrderReturnRules.IN_STOCK_LOCATIONS) + ")";
+        if (sumOf(lsSQL) <= 0) {
+            laProblems.add(label + " is no longer in stock at branch " + Master().getBranchCode() + ".");
+        }
+        lsSQL = " SELECT a.sTransNox FROM PO_Return_Master a "
+                + " JOIN PO_Return_Detail b ON b.sTransNox = a.sTransNox "
+                + " WHERE b.sSerialID = " + SQLUtil.toSQL(serialId)
+                + " AND a.cTranStat IN (" + PurchaseOrderReturnRules.sqlList(PurchaseOrderReturnRules.SERIAL_HOLD_STATUSES) + ")"
+                + " AND a.sTransNox <> " + SQLUtil.toSQL(Master().getTransactionNo() == null ? "" : Master().getTransactionNo());
+        ResultSet loRS = poGRider.executeQuery(lsSQL);
+        if (loRS == null) {
+            throw new SQLException("Unable to read: " + poGRider.getMessage());
+        }
+        try {
+            while (loRS.next()) {
+                laProblems.add(label + " is already on return " + loRS.getString("sTransNox") + ".");
+            }
+        } finally {
+            MiscUtil.close(loRS);
+        }
+        return laProblems;
+    }
+
+    /** WI-0025 (PR-BR-019): what Confirm checks, all problems in one message. */
+    private JSONObject checkConfirm() throws SQLException, GuanzonException {
+        List<String> laProblems = new ArrayList<>();
+        String lsReceivingStatus = Master().PurchaseOrderReceivingMaster().getTransactionStatus();
+        if (!PurchaseOrderReturnRules.RECEIVING_STATUS.equals(lsReceivingStatus)) {
+            laProblems.add("Receiving " + Master().getSourceNo() + " is no longer confirmed (status "
+                    + lsReceivingStatus + "); its items can no longer be returned.");
+        }
+        int lnLines = 0;
+        for (int lnRow = 0; lnRow <= getDetailCount() - 1; lnRow++) {
+            if (Detail(lnRow).getStockId() == null || "".equals(Detail(lnRow).getStockId())) {
+                continue;
+            }
+            lnLines++;
+            laProblems.addAll(lineProblems(lnRow));
+        }
+        if (lnLines == 0) {
+            laProblems.add("There is no item to return.");
+        }
+        laProblems.addAll(stockProblems());
+        return PurchaseOrderReturnRules.problems("The return cannot be confirmed:", laProblems);
+    }
+
+    /**
+     * WI-0025 (F3, PR-BR-023): stock on hand at the returning branch must cover
+     * the quantity of each item returned by quantity (serials are checked one by one).
+     */
+    private List<String> stockProblems() throws SQLException, GuanzonException {
+        Map<String, Double> laNeeded = new HashMap<>();
+        Map<String, String> laLabel = new HashMap<>();
+        for (int lnRow = 0; lnRow <= getDetailCount() - 1; lnRow++) {
+            Model_POReturn_Detail loDetail = Detail(lnRow);
+            if (loDetail.getStockId() == null || "".equals(loDetail.getStockId())
+                    || (loDetail.getSerialId() != null && !"".equals(loDetail.getSerialId()))) {
+                continue;
+            }
+            String lsKey = loDetail.getStockId() + "\t" + conditionOf(loDetail);
+            laNeeded.put(lsKey, laNeeded.getOrDefault(lsKey, 0.0) + loDetail.getQuantity().doubleValue());
+            laLabel.put(lsKey, itemLabel(lnRow));
+        }
+        List<String> laProblems = new ArrayList<>();
+        for (Map.Entry<String, Double> loNeed : laNeeded.entrySet()) {
+            String[] laKey = loNeed.getKey().split("\t");
+            String lsSQL = " SELECT IFNULL(SUM(nQtyOnHnd), 0) AS nQuantity FROM Inv_Master "
+                    + " WHERE sBranchCd = " + SQLUtil.toSQL(Master().getBranchCode())
+                    + " AND sStockIDx = " + SQLUtil.toSQL(laKey[0])
+                    + " AND sIndstCdx = " + SQLUtil.toSQL(Master().getIndustryId())
+                    + " AND cConditnx = " + SQLUtil.toSQL(laKey[1]);
+            String lsProblem = PurchaseOrderReturnRules.stockProblem(laLabel.get(loNeed.getKey()),
+                    Master().getBranchCode(), loNeed.getValue(), sumOf(lsSQL));
+            if (lsProblem != null) {
+                laProblems.add(lsProblem);
+            }
+        }
+        return laProblems;
+    }
+
+    /** WI-0025 (PR-BR-010): quantity of the row's item already on confirmed, paid or posted returns of the receiving. */
+    public double getReturnedBefore(int row) throws SQLException {
+        return returnedBefore(Detail(row).getStockId(), Detail(row).getSerialId());
+    }
+
+    // =====================================================================
+    // WI-0025 (rules section 8, PR-BR-040): attachments. Shown at every
+    // status; added, removed or retyped while a new or open return is being
+    // edited and saved with it; added to a confirmed return that Finance has
+    // not processed and saved at once. A saved file is never deleted:
+    // removing it makes it inactive.
+    // =====================================================================
+    private PurchaseOrderAttachments poAttachments;
+
+    public PurchaseOrderAttachments Attachments() {
+        if (poAttachments == null) {
+            poAttachments = new PurchaseOrderAttachments(poGRider, SOURCE_CODE);
+        }
+        return poAttachments;
+    }
+
+    public int getTransactionAttachmentCount() {
+        return poAttachments == null ? 0 : poAttachments.getCount();
+    }
+
+    public TransactionAttachment TransactionAttachmentList(int row) {
+        return Attachments().get(row);
+    }
+
+    /** Whether a file may be added (fbRemove false) or removed / retyped (true) now. */
+    public JSONObject checkAttachmentChange(boolean fbRemove) {
+        return PurchaseOrderReturnRules.checkAttachment(getEditMode() == EditMode.ADDNEW, getEditMode() == EditMode.UPDATE,
+                Master().getTransactionStatus(), Master().isProcessed(), fbRemove);
+    }
+
+    /** Loads (and downloads) the saved attachments; a new return has none. */
+    public JSONObject loadAttachments() throws SQLException, GuanzonException {
+        String lsTransNo = Master().getTransactionNo();
+        if (getEditMode() == EditMode.ADDNEW || lsTransNo == null || lsTransNo.isEmpty()) {
+            Attachments().reset();
+            return PurchaseOrderReturnRules.ok();
+        }
+        return Attachments().load(lsTransNo, getEditMode() == EditMode.UPDATE);
+    }
+
+    /** While editing: adds a file already copied to the attachment folder; -1 when it may not be added now. */
+    public int addAttachment(String fsFileName) throws SQLException, GuanzonException {
+        if (getEditMode() != EditMode.ADDNEW && getEditMode() != EditMode.UPDATE) {
+            return -1;
+        }
+        if (!"success".equals(checkAttachmentChange(false).get("result")) || fsFileName == null || fsFileName.trim().isEmpty()) {
+            return -1;
+        }
+        return Attachments().add(fsFileName, Master().getTransactionNo());
+    }
+
+    public JSONObject removeAttachment(int row) {
+        JSONObject loJSON = checkAttachmentChange(true);
+        if (!"success".equals(loJSON.get("result"))) {
+            return loJSON;
+        }
+        return Attachments().remove(row);
+    }
+
+    public JSONObject setAttachmentType(int row, String fsType) {
+        JSONObject loJSON = checkAttachmentChange(true);
+        if (!"success".equals(loJSON.get("result"))) {
+            return loJSON;
+        }
+        if (row < 0 || row >= getTransactionAttachmentCount()) {
+            return PurchaseOrderReturnRules.error("No transaction attachment selected.");
+        }
+        Attachments().get(row).getModel().setDocumentType(fsType);
+        return PurchaseOrderReturnRules.ok();
+    }
+
+    /**
+     * A confirmed return not yet processed by Finance (not being edited):
+     * adds the file with its type, uploads it and saves it at once in its
+     * own DB transaction. The list is read again afterwards.
+     */
+    public JSONObject addAttachmentNow(String fsFileName, String fsType)
+            throws SQLException, GuanzonException, CloneNotSupportedException {
+        if (getEditMode() != EditMode.READY) {
+            return PurchaseOrderReturnRules.error("Attachments added while editing are kept when the return is saved.");
+        }
+        JSONObject loJSON = checkAttachmentChange(false);
+        if (!"success".equals(loJSON.get("result"))) {
+            return loJSON;
+        }
+        if (fsFileName == null || fsFileName.trim().isEmpty()) {
+            return PurchaseOrderReturnRules.error("No file was chosen.");
+        }
+        String lsTransNo = Master().getTransactionNo();
+        int lnRow = Attachments().add(fsFileName, lsTransNo);
+        if (lnRow < 0) {
+            return PurchaseOrderReturnRules.error("Unable to add the attachment " + fsFileName + ".");
+        }
+        Attachments().get(lnRow).getModel().setDocumentType(fsType);
+        loJSON = Attachments().prepareForSave(lsTransNo, Master().getBranchCode());
+        if (!"success".equals(loJSON.get("result"))) {
+            Attachments().load(lsTransNo, false);
+            return loJSON;
+        }
+        poGRider.beginTrans("UPDATE ATTACHMENTS", "addAttachmentNow", SOURCE_CODE, lsTransNo);
+        loJSON = Attachments().save();
+        if (!"success".equals(loJSON.get("result"))) {
+            poGRider.rollbackTrans();
+            Attachments().load(lsTransNo, false);
+            return loJSON;
+        }
+        poGRider.commitTrans();
+        loJSON = Attachments().load(lsTransNo, false);
+        if (!"success".equals(loJSON.get("result"))) {
+            return loJSON;
+        }
+        loJSON = PurchaseOrderReturnRules.ok();
+        loJSON.put("message", "The attachment " + fsFileName + " was saved with return " + lsTransNo + ".");
+        return loJSON;
+    }
+
+    /** WI-0025 (F2): Inv_Master condition used for the line, the same on confirm and cancel. */
+    private String conditionOf(Model_POReturn_Detail foDetail) throws SQLException, GuanzonException {
+        return foDetail.PurchaseOrderMaster().getPreOwned() ? "1" : "0";
+    }
+
+    /** WI-0025 (F2): the serial's own warehouse; blank lets the inventory routine use the branch's. */
+    private String warehouseOf(Model_POReturn_Detail foDetail) throws SQLException, GuanzonException {
+        String lsWarehouse = foDetail.InventorySerial().getWarehouseId();
+        return lsWarehouse == null ? "" : lsWarehouse;
+    }
+
+    /** WI-0025 (D7): refuse the cancel when a returned serial is no longer at the supplier. */
+    private JSONObject checkSerialsAtSupplier() throws SQLException, GuanzonException {
+        List<String> laProblems = new ArrayList<>();
+        for (int lnRow = 0; lnRow <= getDetailCount() - 1; lnRow++) {
+            String lsSerialId = Detail(lnRow).getSerialId();
+            if (lsSerialId == null || "".equals(lsSerialId)) {
+                continue;
+            }
+            //read the current location, not the copy loaded with the return
+            String lsLocation = null;
+            ResultSet loRS = poGRider.executeQuery("SELECT cLocation FROM Inv_Serial WHERE sSerialID = "
+                    + SQLUtil.toSQL(lsSerialId) + " AND sIndstCdx = " + SQLUtil.toSQL(Master().getIndustryId()));
+            if (loRS == null) {
+                throw new SQLException("Unable to read: " + poGRider.getMessage());
+            }
+            try {
+                if (loRS.next()) {
+                    lsLocation = loRS.getString("cLocation");
+                }
+            } finally {
+                MiscUtil.close(loRS);
+            }
+            if (!PurchaseOrderReturnRules.AT_SUPPLIER.equals(lsLocation)) {
+                laProblems.add(PurchaseOrderReturnRules.notAtSupplier(itemLabel(lnRow), lsLocation));
+            }
+        }
+        return PurchaseOrderReturnRules.problems("The return cannot be cancelled:", laProblems);
+    }
+
+    /**
+     * WI-0025 (D7): after the reversal, put each serial back to the location its
+     * ledger shows just before this return, on Inv_Serial and on the reversing
+     * ledger line. The inventory routine alone sets branch or warehouse by the
+     * user's branch type.
+     */
+    private void restoreSerialLocations() throws SQLException, GuanzonException {
+        String lsTransNo = Master().getTransactionNo();
+        String lsIndustry = Master().getIndustryId();
+        for (int lnRow = 0; lnRow <= getDetailCount() - 1; lnRow++) {
+            String lsSerialId = Detail(lnRow).getSerialId();
+            if (lsSerialId == null || "".equals(lsSerialId)) {
+                continue;
+            }
+            String lsSQL = " SELECT b.cLocation FROM Inv_Serial_Ledger b "
+                    + " WHERE b.sSerialID = " + SQLUtil.toSQL(lsSerialId)
+                    + " AND b.sIndstCdx = " + SQLUtil.toSQL(lsIndustry)
+                    + " AND b.nLedgerNo < (SELECT MAX(a.nLedgerNo) FROM Inv_Serial_Ledger a "
+                    + "     WHERE a.sSerialID = b.sSerialID AND a.sIndstCdx = b.sIndstCdx "
+                    + "     AND a.sSourceCd = " + SQLUtil.toSQL(SOURCE_CODE)
+                    + "     AND a.sSourceNo = " + SQLUtil.toSQL(lsTransNo)
+                    + "     AND a.cReversex = '0')"
+                    + " ORDER BY b.nLedgerNo DESC LIMIT 1";
+            String lsPrior = null;
+            ResultSet loRS = poGRider.executeQuery(lsSQL);
+            if (loRS == null) {
+                throw new SQLException("Unable to read: " + poGRider.getMessage());
+            }
+            try {
+                if (loRS.next()) {
+                    lsPrior = loRS.getString("cLocation");
+                }
+            } finally {
+                MiscUtil.close(loRS);
+            }
+            if (lsPrior == null || "".equals(lsPrior)) {
+                //no earlier ledger line: keep what the inventory routine set
+                continue;
+            }
+            lsSQL = "UPDATE Inv_Serial SET cLocation = " + SQLUtil.toSQL(lsPrior)
+                    + " WHERE sSerialID = " + SQLUtil.toSQL(lsSerialId)
+                    + " AND sIndstCdx = " + SQLUtil.toSQL(lsIndustry);
+            poGRider.executeQuery(lsSQL, "Inv_Serial", Master().getBranchCode(), "", lsIndustry);
+            lsSQL = "UPDATE Inv_Serial_Ledger SET cLocation = " + SQLUtil.toSQL(lsPrior)
+                    + " WHERE sSerialID = " + SQLUtil.toSQL(lsSerialId)
+                    + " AND sIndstCdx = " + SQLUtil.toSQL(lsIndustry)
+                    + " AND sSourceCd = " + SQLUtil.toSQL(SOURCE_CODE)
+                    + " AND sSourceNo = " + SQLUtil.toSQL(lsTransNo)
+                    + " AND cReversex = '1'";
+            poGRider.executeQuery(lsSQL, "Inv_Serial_Ledger", Master().getBranchCode(), "", lsIndustry);
+        }
+    }
+
+    /** Quantity and serial problems of one line (save and confirm). */
+    private List<String> lineProblems(int row) throws SQLException, GuanzonException {
+        List<String> laProblems = new ArrayList<>();
+        String lsSerialId = Detail(row).getSerialId() == null ? "" : Detail(row).getSerialId();
+        String lsItem = itemLabel(row);
+        String lsProblem = PurchaseOrderReturnRules.lineProblem(lsItem, Master().getSourceNo(),
+                Detail(row).getQuantity().doubleValue(), receivedQuantity(row),
+                returnedBefore(Detail(row).getStockId(), lsSerialId));
+        if (lsProblem != null) {
+            laProblems.add(lsProblem);
+        }
+        if (!"".equals(lsSerialId)) {
+            laProblems.addAll(serialProblems(lsSerialId, lsItem));
+        }
+        return laProblems;
+    }
+
+    private String itemLabel(int row) throws SQLException, GuanzonException {
+        String lsSerialId = Detail(row).getSerialId() == null ? "" : Detail(row).getSerialId();
+        if (!"".equals(lsSerialId)) {
+            return "serial " + Detail(row).InventorySerial().getSerial01();
+        }
+        return Detail(row).Inventory().getDescription();
+    }
+
+    /**
+     * WI-0025 (D5): supervisor level or higher, as in PO Cancellation; an
+     * encoder enters a supervisor's credentials.
+     */
+    private JSONObject seekSupervisor() {
+        if (PurchaseOrderReturnRules.isApprover(poGRider.getUserLevel())) {
+            return PurchaseOrderReturnRules.ok();
+        }
+        JSONObject loJSON = ShowDialogFX.getUserApproval(poGRider);
+        if (!"success".equals((String) loJSON.get("result"))) {
+            return loJSON;
+        }
+        if (!PurchaseOrderReturnRules.isApprover(Integer.parseInt(loJSON.get("nUserLevl").toString()))) {
+            return PurchaseOrderReturnRules.error(PurchaseOrderReturnRules.NOT_APPROVER);
+        }
+        setApproving((String) loJSON.get("sUserIDxx"));
+        return PurchaseOrderReturnRules.ok();
     }
     
     public Number getReturnQty(String stockId, String serialId, boolean isAdd)
@@ -1763,7 +2226,8 @@ public class PurchaseOrderReturn extends Transaction{
                 + " ,b.nQuantity AS nQuantity "
                 + " FROM PO_Return_Master a "
                 + " LEFT JOIN PO_Return_Detail b ON b.sTransNox = a.sTransNox " ;
-        lsSQL = MiscUtil.addCondition(lsSQL, " a.cTranStat = " + SQLUtil.toSQL(PurchaseOrderReturnStatus.CONFIRMED)
+        //WI-0025 (D3): confirmed, paid and posted returns all took the quantity out
+        lsSQL = MiscUtil.addCondition(lsSQL, " a.cTranStat IN (" + PurchaseOrderReturnRules.sqlList(PurchaseOrderReturnRules.COUNTED_STATUSES) + ")"
                                                 + " AND a.sSourceNo = " + SQLUtil.toSQL(Master().getSourceNo())
                                                 + " AND b.sStockIDx = " + SQLUtil.toSQL(stockId));
         
@@ -1789,7 +2253,9 @@ public class PurchaseOrderReturn extends Transaction{
             }
             MiscUtil.close(loRS);
         } catch (SQLException e) {
-            lnRetQty = 0;
+            //WI-0025 (F4): report it instead of reading it as nothing returned
+            MiscUtil.close(loRS);
+            throw e;
         }
         
         return lnRetQty;
@@ -2043,6 +2509,7 @@ public class PurchaseOrderReturn extends Transaction{
                     if(psIndustryId != null && !"".equals(psIndustryId)){
                         lsSQL = lsSQL + " AND a.sIndstCdx = " + SQLUtil.toSQL(psIndustryId);
                     }
+                    break; //WI-0025 (F1): History lists every status, not only those waiting for posting
                 case "posting":
                     lsSQL = lsSQL + " AND a.cTranStat = " + SQLUtil.toSQL(PurchaseOrderReturnStatus.CONFIRMED)
                                   + " AND a.cProcessd = " + SQLUtil.toSQL("0");
@@ -2243,10 +2710,12 @@ public class PurchaseOrderReturn extends Transaction{
         //assign other info on detail
         for (int lnCtr = 0; lnCtr <= getDetailCount() - 1; lnCtr++) {
             if(!pbIsFinance){
-                if(getReceiveQty(lnCtr).doubleValue() < Detail(lnCtr).getQuantity().doubleValue()){
-                    poJSON.put("result", "error");
-                    poJSON.put("message", "Return quantity cannot be greater than the receive quantity.");
-                    return poJSON;
+                //WI-0025 (PR-BR-010, D3): within what the receiving still has
+                String lsProblem = PurchaseOrderReturnRules.lineProblem(itemLabel(lnCtr), Master().getSourceNo(),
+                        Detail(lnCtr).getQuantity().doubleValue(), receivedQuantity(lnCtr),
+                        returnedBefore(Detail(lnCtr).getStockId(), Detail(lnCtr).getSerialId()));
+                if (lsProblem != null) {
+                    return PurchaseOrderReturnRules.error(lsProblem);
                 }
             }
 
@@ -2256,6 +2725,14 @@ public class PurchaseOrderReturn extends Transaction{
             Detail(lnCtr).setModifiedDate(poGRider.getServerDate());
         }
         
+        //WI-0025 (PR-BR-040): link the attachments to this return, rename duplicates, upload unsent files
+        if (!pbIsFinance && poAttachments != null && poAttachments.getCount() > 0) {
+            poJSON = poAttachments.prepareForSave(Master().getTransactionNo(), Master().getBranchCode());
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
+        }
+
         if(pbIsFinance){
             if(poJournal != null){
                 if(poJournal.getEditMode() == EditMode.ADDNEW || poJournal.getEditMode() == EditMode.UPDATE){
@@ -2368,6 +2845,14 @@ public class PurchaseOrderReturn extends Transaction{
                 return poJSON; 
             }
             
+            //WI-0025 (PR-BR-040): the changed attachment rows, inside the return's DB transaction
+            if (poAttachments != null && poAttachments.getCount() > 0) {
+                poJSON = poAttachments.save();
+                if (!"success".equals((String) poJSON.get("result"))) {
+                    return poJSON;
+                }
+            }
+
             //Save Serial Ledger, Inventory
 //            if (PurchaseOrderReturnStatus.CONFIRMED.equals(Master().getTransactionStatus())) {
 //                poJSON = saveUpdateOthers(PurchaseOrderReturnStatus.CONFIRMED);
@@ -2411,7 +2896,7 @@ public class PurchaseOrderReturn extends Transaction{
 
         for (lnCtr = 0; lnCtr <= getDetailCount() - 1; lnCtr++) {
             
-            lnRecQty = getReceiveQty(lnCtr).doubleValue();
+            lnRecQty = receivedQuantity(lnCtr); //WI-0025 (F4)
             switch (status) {
                 case PurchaseOrderReturnStatus.CONFIRMED:
 //                case PurchaseOrderReturnStatus.PAID:
@@ -2973,7 +3458,6 @@ public class PurchaseOrderReturn extends Transaction{
 
     public JSONObject printRecord(Runnable onPrintedCallback) {
         poJSON = new JSONObject();
-        String watermarkPath = "D:\\GGC_Maven_Systems\\Reports\\images\\draft.png"; //set draft as default
         psTransactionNo = Master().getTransactionNo();
         try {
             //Reopen Transaction to get the accurate data
@@ -3016,25 +3500,11 @@ public class PurchaseOrderReturn extends Transaction{
                 }
             }
 
-            // Set watermark based on approval status
-            switch (Master().getTransactionStatus()) {
-                case PurchaseOrderReturnStatus.CONFIRMED:
-                case PurchaseOrderReturnStatus.PAID:
-                case PurchaseOrderReturnStatus.POSTED:
-                    if("1".equals(Master().getPrint())){
-                        watermarkPath = "D:\\GGC_Maven_Systems\\Reports\\images\\approvedreprint.png";
-                    } else {
-                        watermarkPath = "D:\\GGC_Maven_Systems\\Reports\\images\\approved.png";
-                    }
-                    break;
-//                case PurchaseOrderReturnStatus.CANCELLED:
-//                    watermarkPath = "D:\\GGC_Maven_Systems\\Reports\\images\\cancelled.png";
-//                    break;
-            }
-
-            parameters.put("watermarkImagePath", watermarkPath);
+            //WI-0025 slice 4: a status mark instead of the watermark pictures under D:\GGC_Maven_Systems\Reports
+            parameters.put("sMark", PurchaseOrderReturnPrint.mark(Master().getTransactionStatus(), "1".equals(Master().getPrint())));
             List<TransactionDetail> transDetails = new ArrayList<>();
-            String jrxmlPath = "D:\\GGC_Maven_Systems\\Reports\\PurchaseOrderReturn.jrxml";//Food and Non Serialize
+            boolean lbSerialized = false; //Food and Non Serialize
+            double lnGrandTotal = 0.0;
 
             double lnTotal = 0.0;
             int lnRow = 1;
@@ -3071,7 +3541,7 @@ public class PurchaseOrderReturn extends Transaction{
                         transDetails.add(new TransactionDetail(lnRow, Master().getSourceNo(), lsBarcode, 
                                 lsDescription + "\n" + Detail(lnCtr).InventorySerial().getSerial01(), Detail(lnCtr).getUnitPrce().doubleValue(), 
                                 Detail(lnCtr).getQuantity().doubleValue(), lnTotal));
-                        jrxmlPath = "D:\\GGC_Maven_Systems\\Reports\\PurchaseOrderReturn_Serialize.jrxml";
+                        lbSerialized = true;
                     break;
                     case PurchaseOrderReturnStatus.Category.FOOD: //"0008": // Food  
                         lsBarcode = Detail(lnCtr).Inventory().getBarCode();
@@ -3128,32 +3598,14 @@ public class PurchaseOrderReturn extends Transaction{
 //                transDetails.add(new TransactionDetail(lnRow, Master().getSourceNo(), Detail(lnCtr).Inventory().getBarCode(), 
 //                        Detail(lnCtr).Inventory().getDescription(), Detail(lnCtr).getUnitPrce().doubleValue(), 
 //                        Detail(lnCtr).getQuantity().doubleValue(), lnTotal));
+                lnGrandTotal += lnTotal;
                 lnRow++;
                 lsDescription = "";
                 lsBarcode = "";
             }
             
-            File file = new File(jrxmlPath);
-
-            if (file.exists()) {
-            } else {
-                poJSON.put("result", "error");
-                poJSON.put("message", "Jasper file does not exist. \nEnsure the file is located in \"D:\\GGC_Maven_Systems\\reports\"");
-                poViewer = null;
-                onPrintedCallback.run();
-                return poJSON;
-            }
-
-            // 3. Create data source
-            JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(transDetails);
-
-            // 4. Compile and fill report
-            JasperReport jasperReport = JasperCompileManager.compileReport(jrxmlPath);
-            JasperPrint jasperPrint = JasperFillManager.fillReport(
-                    jasperReport,
-                    parameters,
-                    dataSource
-            );
+            //WI-0025 slice 4: the layout is built in code (no report file to deploy)
+            JasperPrint jasperPrint = PurchaseOrderReturnPrint.fill(parameters, transDetails, lbSerialized, lnGrandTotal);
 
             if (poViewer != null && poViewer.isDisplayable()) {
                 poViewer.dispose();
@@ -3348,6 +3800,7 @@ public class PurchaseOrderReturn extends Transaction{
                 if (PurchaseOrderReturnStatus.CONFIRMED.equals(Master().getTransactionStatus())
                         || PurchaseOrderReturnStatus.POSTED.equals(Master().getTransactionStatus())
                         || PurchaseOrderReturnStatus.PAID.equals(Master().getTransactionStatus())) {
+                    pbIsPrint = true; //WI-0025 (D6): printing only sets the printed flag
                     poJSON = UpdateTransaction();
                     if ("error".equals((String) poJSON.get("result"))) {
                         Platform.runLater(() -> {

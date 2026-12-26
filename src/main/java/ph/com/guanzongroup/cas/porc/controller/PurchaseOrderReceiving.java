@@ -4935,6 +4935,9 @@ public class PurchaseOrderReceiving extends Transaction {
                 }
             }
         }
+        //user test 2026-12-24 (MC-03, CAR-03): no "result" here kept Brand / Model locked on every new
+        //direct line, because the screens enable them only on "success"
+        poJSON.put("result", "success");
         return poJSON;
     }
 

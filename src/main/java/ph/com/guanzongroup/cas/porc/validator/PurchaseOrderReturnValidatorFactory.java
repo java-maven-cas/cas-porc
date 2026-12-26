@@ -9,6 +9,10 @@ import ph.com.guanzongroup.cas.porc.status.PurchaseOrderReturnStatus;
  */
 public class PurchaseOrderReturnValidatorFactory {
     public static GValidator make(String industryId){
+        //WI-0025 (F8): no industry falls back to the General rules instead of an NPE
+        if (industryId == null) {
+            return new PurchaseOrderReturn_General();
+        }
         switch (industryId) {
             case PurchaseOrderReturnStatus.Industry.MOBILEPHONE: //Mobile Phone
                 return new PurchaseOrderReturnValidator();
