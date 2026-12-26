@@ -2,9 +2,9 @@ package ph.com.guanzongroup.cas.porc.ui;
 
 import java.util.ArrayList;
 import java.util.List;
-import org.guanzon.appdriver.agent.screen.ScreenAction;
-import org.guanzon.appdriver.agent.screen.ScreenEntry;
-import org.guanzon.appdriver.agent.screen.ScreenProvider;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenAction;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenEntry;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenProvider;
 import ph.com.guanzongroup.cas.po.controller.PurchaseOrderReceivingCheck;
 
 /**
@@ -41,6 +41,7 @@ public class ReceivingScreens implements ScreenProvider {
     static final ScreenAction ATTACH = ScreenAction.of("ATTACH", "Add / remove attachments");
     static final ScreenAction VERIFY = ScreenAction.of("VERIFY", "Verify");
     static final ScreenAction POST = ScreenAction.of("POST", "Post");
+    static final ScreenAction PRINT = ScreenAction.of("PRINT", "Print");
 
     /** System monitors whose transactions History opens. */
     static final String[] MONITORS = {"Unposted PO Receiving", "Unpaid PO Receiving"};
@@ -87,10 +88,10 @@ public class ReceivingScreens implements ScreenProvider {
         //PO return (goods sent back to the supplier), then its posting (the journal)
         laScreens.add(ScreenEntry.of(PurchaseOrderReturn_EntryController.class,
                 FXML + "PurchaseOrderReturn_Entry.fxml", INTEGSYS + "PurchaseOrderReturn_EntryController")
-                .withActions(NEW, UPDATE));
+                .withActions(NEW, UPDATE, ATTACH)); //WI-0025: ATTACH for the new Attachments tab
         laScreens.add(ScreenEntry.of(PurchaseOrderReturn_ConfirmationController.class,
                 FXML + "PurchaseOrderReturn_Confirmation.fxml", INTEGSYS + "PurchaseOrderReturn_ConfirmationController")
-                .withActions(UPDATE, CONFIRM, RETURN, VOID));
+                .withActions(UPDATE, CONFIRM, RETURN, VOID, ATTACH));
         laScreens.add(ScreenEntry.of(PurchaseOrderReturn_HistoryController.class,
                 FXML + "PurchaseOrderReturn_History.fxml", INTEGSYS + "PurchaseOrderReturn_HistoryController")
                 .withMonitors(RETURN_MONITORS));
@@ -99,6 +100,10 @@ public class ReceivingScreens implements ScreenProvider {
                 .withActions(UPDATE, POST));
         laScreens.add(ScreenEntry.of(POReturnPosting_HistoryController.class,
                 FXML + "POReturnPosting_History.fxml", INTEGSYS + "POReturnPosting_HistoryController"));
+        //WI-0025 slice 4: the PO return reports (Others > Reports; menu WI-0025-01-report-menu.sql)
+        laScreens.add(ScreenEntry.of(PurchaseOrderReturnReportController.class,
+                FXML + "PurchaseOrderReturnReport.fxml", INTEGSYS + "PurchaseOrderReturnReportController")
+                .withActions(PRINT));
         //PO replacement (the supplier's replacement for returned goods, received like a receiving)
         laScreens.add(ScreenEntry.of(POReplacement_EntryController.class,
                 FXML + "POReplacement_Entry.fxml", INTEGSYS + "POReplacement_EntryController")
@@ -189,9 +194,9 @@ public class ReceivingScreens implements ScreenProvider {
         //the industries' PO return, return posting and PO replacement screens (integsys PurchaseOrderReturn_EntryMC, POReturnPosting_Car, ...)
         //SP Car, SP MC, Monarch Hospitality
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnEntrySpareParts.class, FXML + "PurchaseOrderReturn_Entry.fxml", INTEGSYS + "PurchaseOrderReturn_EntrySPCarController", INTEGSYS + "PurchaseOrderReturn_EntrySPMCController", INTEGSYS + "PurchaseOrderReturn_EntryMonarchHospitalityController")
-                .withActions(NEW, UPDATE));
+                .withActions(NEW, UPDATE, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnConfirmationSpareParts.class, FXML + "PurchaseOrderReturn_Confirmation.fxml", INTEGSYS + "PurchaseOrderReturn_ConfirmationSPCarController", INTEGSYS + "PurchaseOrderReturn_ConfirmationSPMCController", INTEGSYS + "PurchaseOrderReturn_ConfirmationMonarchHospitalityController")
-                .withActions(UPDATE, CONFIRM, RETURN, VOID));
+                .withActions(UPDATE, CONFIRM, RETURN, VOID, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnHistorySpareParts.class, FXML + "PurchaseOrderReturn_History.fxml", INTEGSYS + "PurchaseOrderReturn_HistorySPCarController", INTEGSYS + "PurchaseOrderReturn_HistorySPMCController", INTEGSYS + "PurchaseOrderReturn_HistoryMonarchHospitalityController"));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnPostingSpareParts.class, FXML + "POReturnPosting.fxml", INTEGSYS + "POReturnPosting_SPCarController", INTEGSYS + "POReturnPosting_SPMCController", INTEGSYS + "POReturnPosting_MonarchHospitalityController")
                 .withActions(UPDATE, POST));
@@ -203,9 +208,9 @@ public class ReceivingScreens implements ScreenProvider {
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReplacementHistorySpareParts.class, FXML + "POReplacement_History.fxml", INTEGSYS + "POReplacement_HistorySPCarController", INTEGSYS + "POReplacement_HistorySPMCController", INTEGSYS + "POReplacement_HistoryMonarchHospitalityController"));
         //LP, Monarch Food
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnEntryFood.class, FXML + "PurchaseOrderReturn_Entry.fxml", INTEGSYS + "PurchaseOrderReturn_EntryLPController", INTEGSYS + "PurchaseOrderReturn_EntryMonarchFoodController")
-                .withActions(NEW, UPDATE));
+                .withActions(NEW, UPDATE, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnConfirmationFood.class, FXML + "PurchaseOrderReturn_Confirmation.fxml", INTEGSYS + "PurchaseOrderReturn_ConfirmationLPController", INTEGSYS + "PurchaseOrderReturn_ConfirmationMonarchFoodController")
-                .withActions(UPDATE, CONFIRM, RETURN, VOID));
+                .withActions(UPDATE, CONFIRM, RETURN, VOID, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnHistoryFood.class, FXML + "PurchaseOrderReturn_History.fxml", INTEGSYS + "PurchaseOrderReturn_HistoryLPController", INTEGSYS + "PurchaseOrderReturn_HistoryMonarchFoodController"));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnPostingFood.class, FXML + "POReturnPosting.fxml", INTEGSYS + "POReturnPosting_LPController", INTEGSYS + "POReturnPosting_MonarchFoodController")
                 .withActions(UPDATE, POST));
@@ -217,9 +222,9 @@ public class ReceivingScreens implements ScreenProvider {
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReplacementHistoryFood.class, FXML + "POReplacement_History.fxml", INTEGSYS + "POReplacement_HistoryLPController", INTEGSYS + "POReplacement_HistoryMonarchFoodController"));
         //MC
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnEntryUnits.class, FXML + "PurchaseOrderReturn_Entry.fxml", INTEGSYS + "PurchaseOrderReturn_EntryMCController")
-                .withActions(NEW, UPDATE));
+                .withActions(NEW, UPDATE, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnConfirmationUnits.class, FXML + "PurchaseOrderReturn_Confirmation.fxml", INTEGSYS + "PurchaseOrderReturn_ConfirmationMCController")
-                .withActions(UPDATE, CONFIRM, RETURN, VOID));
+                .withActions(UPDATE, CONFIRM, RETURN, VOID, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnHistoryUnits.class, FXML + "PurchaseOrderReturn_History.fxml", INTEGSYS + "PurchaseOrderReturn_HistoryMCController"));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnPostingUnits.class, FXML + "POReturnPosting.fxml", INTEGSYS + "POReturnPosting_MCController")
                 .withActions(UPDATE, POST));
@@ -231,9 +236,9 @@ public class ReceivingScreens implements ScreenProvider {
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReplacementHistoryUnits.class, FXML + "POReplacement_History.fxml", INTEGSYS + "POReplacement_HistoryMCController"));
         //Car
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnEntryUnitsPreOwned.class, FXML + "PurchaseOrderReturn_Entry.fxml", INTEGSYS + "PurchaseOrderReturn_EntryCarController")
-                .withActions(NEW, UPDATE));
+                .withActions(NEW, UPDATE, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnConfirmationUnitsPreOwned.class, FXML + "PurchaseOrderReturn_Confirmation.fxml", INTEGSYS + "PurchaseOrderReturn_ConfirmationCarController")
-                .withActions(UPDATE, CONFIRM, RETURN, VOID));
+                .withActions(UPDATE, CONFIRM, RETURN, VOID, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnHistoryUnitsPreOwned.class, FXML + "PurchaseOrderReturn_History.fxml", INTEGSYS + "PurchaseOrderReturn_HistoryCarController"));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnPostingUnitsPreOwned.class, FXML + "POReturnPosting.fxml", INTEGSYS + "POReturnPosting_CarController")
                 .withActions(UPDATE, POST));
@@ -245,9 +250,9 @@ public class ReceivingScreens implements ScreenProvider {
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReplacementHistoryUnitsPreOwned.class, FXML + "POReplacement_History.fxml", INTEGSYS + "POReplacement_HistoryCarController"));
         //MP, Appliances
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnEntryUnitsBarcode.class, FXML + "PurchaseOrderReturn_Entry.fxml", INTEGSYS + "PurchaseOrderReturn_EntryMPController", INTEGSYS + "PurchaseOrderReturn_EntryAppliancesController")
-                .withActions(NEW, UPDATE));
+                .withActions(NEW, UPDATE, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnConfirmationUnitsBarcode.class, FXML + "PurchaseOrderReturn_Confirmation.fxml", INTEGSYS + "PurchaseOrderReturn_ConfirmationMPController", INTEGSYS + "PurchaseOrderReturn_ConfirmationAppliancesController")
-                .withActions(UPDATE, CONFIRM, RETURN, VOID));
+                .withActions(UPDATE, CONFIRM, RETURN, VOID, ATTACH));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnHistoryUnitsBarcode.class, FXML + "PurchaseOrderReturn_History.fxml", INTEGSYS + "PurchaseOrderReturn_HistoryMPController", INTEGSYS + "PurchaseOrderReturn_HistoryAppliancesController"));
         laScreens.add(ScreenEntry.of(ReceivingIndustryScreens.ReturnPostingUnitsBarcode.class, FXML + "POReturnPosting.fxml", INTEGSYS + "POReturnPosting_MPController", INTEGSYS + "POReturnPosting_AppliancesController")
                 .withActions(UPDATE, POST));

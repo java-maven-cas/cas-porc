@@ -4,10 +4,10 @@
  */
 package ph.com.guanzongroup.cas.porc.ui;
 
-import org.guanzon.appdriver.agent.screen.ScreenFooter;
-import org.guanzon.appdriver.agent.screen.ScreenAccess;
-import org.guanzon.appdriver.agent.screen.ScreenSignals;
-import org.guanzon.appdriver.agent.screen.ScreenInterface;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenFooter;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenAccess;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenSignals;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenInterface;
 import ph.com.guanzongroup.cas.porc.ui.model.ModelPurchaseOrderReturn_Detail;
 import ph.com.guanzongroup.cas.porc.ui.model.ModelPurchaseOrderReturn_Main;
 import ph.com.guanzongroup.cas.porc.ui.utility.CustomCommonUtil;
@@ -56,13 +56,13 @@ import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
-import org.guanzon.appdriver.agent.ShowMessageFX;
-import org.guanzon.appdriver.base.CommonUtils;
-import org.guanzon.appdriver.base.GRiderCAS;
-import org.guanzon.appdriver.base.GuanzonException;
-import org.guanzon.appdriver.base.MiscUtil;
-import org.guanzon.appdriver.base.SQLUtil;
-import org.guanzon.appdriver.constant.EditMode;
+import ph.com.guanzongroup.appdriver.agent.ShowMessageFX;
+import ph.com.guanzongroup.appdriver.base.CommonUtils;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GuanzonException;
+import ph.com.guanzongroup.appdriver.base.MiscUtil;
+import ph.com.guanzongroup.appdriver.base.SQLUtil;
+import ph.com.guanzongroup.appdriver.constant.EditMode;
 import ph.com.guanzongroup.cas.porc.ui.ReturnScreenControllers;
 import ph.com.guanzongroup.cas.porc.status.PurchaseOrderReturnStatus;
 import org.json.simple.JSONObject;
@@ -71,8 +71,8 @@ import javafx.animation.PauseTransition;
 import ph.com.guanzongroup.cas.porc.controller.PurchaseOrderReturn;
 import javafx.util.Pair;
 import java.util.ArrayList;
-import org.guanzon.appdriver.agent.ShowDialogFX;
-import org.guanzon.appdriver.constant.UserRight;
+import ph.com.guanzongroup.appdriver.agent.ShowDialogFX;
+import ph.com.guanzongroup.appdriver.constant.UserRight;
 import java.text.SimpleDateFormat;
 import java.time.format.DateTimeParseException;
 
@@ -161,6 +161,26 @@ public class PurchaseOrderReturn_ConfirmationController implements Initializable
     @FXML
     private TableColumn tblRowNoDetail, tblBarcodeDetail, tblDescriptionDetail, tblCostDetail, tblReceiveQuantityDetail, tblReturnQuantityDetail,
             tblTotalDetail, tblRowNo, tblSupplier, tblDate, tblReferenceNo;
+    //WI-0025 (PR-BR-010): quantities already returned and still returnable
+    @FXML
+    private TableColumn tblReturnedBeforeDetail, tblReturnableDetail;
+
+    //WI-0025 (PR-BR-040): the Attachments tab
+    @FXML
+    private TableView<?> tblAttachments;
+    @FXML
+    private TableColumn<?, ?> tblRowNoAttachment, tblFileNameAttachment;
+    @FXML
+    private TextField tfAttachmentNo;
+    @FXML
+    private javafx.scene.control.ComboBox<String> cmbAttachmentType;
+    @FXML
+    private StackPane stackPane1;
+    @FXML
+    private javafx.scene.image.ImageView imageView;
+    @FXML
+    private Button btnAddAttachment, btnRemoveAttachment, btnDownloadAttachment, btnArrowLeft, btnArrowRight;
+    private ReturnAttachmentsPane poAttachmentsPane;
 
     @FXML
     private Pagination pgPagination;
@@ -194,6 +214,11 @@ public class PurchaseOrderReturn_ConfirmationController implements Initializable
         initDatePickers();
         initMainGrid();
         initDetailsGrid();
+        //WI-0025 (PR-BR-040): the Attachments tab follows the loaded return
+        poAttachmentsPane = new ReturnAttachmentsPane(pxeModuleName,
+                () -> poPurchaseReturnController == null ? null : poPurchaseReturnController.PurchaseOrderReturn(),
+                tblAttachments, tblRowNoAttachment, tblFileNameAttachment, tfAttachmentNo, cmbAttachmentType,
+                stackPane1, imageView, btnAddAttachment, btnRemoveAttachment, btnDownloadAttachment, btnArrowLeft, btnArrowRight);
         initTableOnClick();
         clearTextFields();
 
@@ -219,6 +244,7 @@ public class PurchaseOrderReturn_ConfirmationController implements Initializable
                 .action("CONFIRM", btnConfirm)
                 .action("RETURN", btnReturn)
                 .action("VOID", btnVoid)
+                .action("ATTACH", btnAddAttachment, btnRemoveAttachment)
                 .apply();
     }
 
@@ -425,9 +451,16 @@ public class PurchaseOrderReturn_ConfirmationController implements Initializable
                         break;
                     case "btnVoid":
                         poJSON = new JSONObject();
-                        if (ShowMessageFX.YesNo(null, "Close Tab", "Are you sure you want to void transaction?") == true) {
+                        if (ShowMessageFX.YesNo(null, pxeModuleName, PurchaseOrderReturnStatus.CONFIRMED.equals(poPurchaseReturnController.PurchaseOrderReturn().Master().getTransactionStatus())
+                                ? "Are you sure you want to cancel this confirmed return? The stock goes back to the branch."
+                                : "Are you sure you want to void transaction?") == true) {
                             if (PurchaseOrderReturnStatus.CONFIRMED.equals(poPurchaseReturnController.PurchaseOrderReturn().Master().getTransactionStatus())) {
-                                poJSON = ScreenSignals.changed(poPurchaseReturnController.PurchaseOrderReturn().CancelTransaction(""));
+                                //WI-0025 (D5, PR-BR-028): a confirmed return is cancelled with the reason
+                                String lsReason = ShowMessageFX.InputText("Reason for the cancellation:", pxeModuleName, null);
+                                if (lsReason == null || lsReason.trim().isEmpty()) {
+                                    return;
+                                }
+                                poJSON = ScreenSignals.changed(poPurchaseReturnController.PurchaseOrderReturn().CancelTransaction(lsReason));
                             } else {
                                 poJSON = ScreenSignals.changed(poPurchaseReturnController.PurchaseOrderReturn().VoidTransaction(""));
                             }
@@ -1265,14 +1298,20 @@ public class PurchaseOrderReturn_ConfirmationController implements Initializable
                             } catch (Exception e) {
                             }
 
+                            //WI-0025 (PR-BR-010): received, already on other returns, still returnable
+                            int lnReceived = poPurchaseReturnController.PurchaseOrderReturn().getReceiveQty(lnCtr).intValue();
+                            int lnBefore = (int) poPurchaseReturnController.PurchaseOrderReturn().getReturnedBefore(lnCtr);
                             details_data.add(
                                     new ModelPurchaseOrderReturn_Detail(String.valueOf(lnCtr + 1),
                                             String.valueOf(barcodeOrSerial(lnCtr)),
                                             String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).Inventory().getDescription()),
                                             String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).getUnitPrce(), true)),
-                                            String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().getReceiveQty(lnCtr).intValue()),
+                                            String.valueOf(lnReceived),
+                                            String.valueOf(lnBefore),
+                                            String.valueOf(Math.max(lnReceived - lnBefore, 0)),
                                             String.valueOf(poPurchaseReturnController.PurchaseOrderReturn().Detail(lnCtr).getQuantity().intValue()),
-                                            String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(lnTotal, true))) //identify total
+                                            String.valueOf(CustomCommonUtil.setIntegerValueToDecimalFormat(lnTotal, true)), //identify total
+                                            "")
                             );
                         }
                         if (pnDetail < 0 || pnDetail
@@ -1410,13 +1449,15 @@ public class PurchaseOrderReturn_ConfirmationController implements Initializable
         JFXUtil.setButtonsVisibility(lbShow4, btnClose);
         JFXUtil.setButtonsVisibility(false, btnReturn);
 
+        //WI-0025 (F10): on a confirmed return the Void button cancels it (reason and supervisor)
+        btnVoid.setText(PurchaseOrderReturnStatus.CONFIRMED.equals(poPurchaseReturnController.PurchaseOrderReturn().Master().getTransactionStatus())
+                ? "Cancel Return" : "Void");
         switch (poPurchaseReturnController.PurchaseOrderReturn().Master().getTransactionStatus()) {
             case PurchaseOrderReturnStatus.CONFIRMED:
-                JFXUtil.setButtonsVisibility(false, btnConfirm);
+                //WI-0025 (D6, F5): a confirmed return is no longer edited here
+                JFXUtil.setButtonsVisibility(false, btnConfirm, btnUpdate);
                 if (poPurchaseReturnController.PurchaseOrderReturn().Master().isProcessed()) {
-                    JFXUtil.setButtonsVisibility(false, btnUpdate, btnVoid);
-                } else {
-                    //JFXUtil.setButtonsVisibility(lbShow3, btnReturn);
+                    JFXUtil.setButtonsVisibility(false, btnVoid);
                 }
                 break;
             case PurchaseOrderReturnStatus.POSTED:
@@ -1429,10 +1470,15 @@ public class PurchaseOrderReturn_ConfirmationController implements Initializable
                 JFXUtil.setButtonsVisibility(false, btnConfirm, btnUpdate, btnReturn, btnVoid, btnPrint);
                 break;
         }
+
+        //WI-0025 (PR-BR-040): the Attachments tab follows the loaded return
+        if (poAttachmentsPane != null) {
+            poAttachmentsPane.refresh(fnValue == EditMode.ADDNEW || fnValue == EditMode.UPDATE);
+        }
     }
 
     public void initDetailsGrid() {
-        JFXUtil.setColumnCenter(tblRowNoDetail, tblReceiveQuantityDetail, tblReturnQuantityDetail);
+        JFXUtil.setColumnCenter(tblRowNoDetail, tblReceiveQuantityDetail, tblReturnedBeforeDetail, tblReturnableDetail, tblReturnQuantityDetail);
         JFXUtil.setColumnLeft(tblBarcodeDetail, tblDescriptionDetail);
         JFXUtil.setColumnRight(tblCostDetail, tblTotalDetail);
         JFXUtil.setColumnsIndexAndDisableReordering(tblViewDetails);

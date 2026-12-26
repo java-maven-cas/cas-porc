@@ -57,26 +57,26 @@ import net.sf.jasperreports.swing.JRViewer;
 import net.sf.jasperreports.swing.JRViewerToolbar;
 import net.sf.jasperreports.view.JasperViewer;
 import org.apache.commons.codec.binary.Base64;
-import org.guanzon.appdriver.agent.ActionAuthManager;
-import org.guanzon.appdriver.agent.MatrixAuthChecker;
-import org.guanzon.appdriver.agent.ShowDialogFX;
-import org.guanzon.appdriver.agent.ShowMessageFX;
-import org.guanzon.appdriver.agent.services.Model;
-import org.guanzon.appdriver.agent.services.Transaction;
-import org.guanzon.appdriver.agent.systables.SysTableContollers;
-import org.guanzon.appdriver.agent.systables.TransactionAttachment;
-import org.guanzon.appdriver.base.GRiderCAS;
-import org.guanzon.appdriver.base.GuanzonException;
-import org.guanzon.appdriver.base.MiscReplUtil;
-import org.guanzon.appdriver.base.MiscUtil;
-import org.guanzon.appdriver.base.SQLUtil;
-import org.guanzon.appdriver.base.WebFile;
-import org.guanzon.appdriver.constant.EditMode;
-import org.guanzon.appdriver.constant.Logical;
-import org.guanzon.appdriver.constant.RecordStatus;
-import org.guanzon.appdriver.constant.UserRight;
-import org.guanzon.appdriver.iface.GValidator;
-import org.guanzon.appdriver.token.RequestAccess;
+import ph.com.guanzongroup.appdriver.agent.ActionAuthManager;
+import ph.com.guanzongroup.appdriver.agent.MatrixAuthChecker;
+import ph.com.guanzongroup.appdriver.agent.ShowDialogFX;
+import ph.com.guanzongroup.appdriver.agent.ShowMessageFX;
+import ph.com.guanzongroup.appdriver.agent.services.Model;
+import ph.com.guanzongroup.appdriver.agent.services.Transaction;
+import ph.com.guanzongroup.appdriver.agent.systables.SysTableContollers;
+import ph.com.guanzongroup.appdriver.agent.systables.TransactionAttachment;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GuanzonException;
+import ph.com.guanzongroup.appdriver.base.MiscReplUtil;
+import ph.com.guanzongroup.appdriver.base.MiscUtil;
+import ph.com.guanzongroup.appdriver.base.SQLUtil;
+import ph.com.guanzongroup.appdriver.base.WebFile;
+import ph.com.guanzongroup.appdriver.constant.EditMode;
+import ph.com.guanzongroup.appdriver.constant.Logical;
+import ph.com.guanzongroup.appdriver.constant.RecordStatus;
+import ph.com.guanzongroup.appdriver.constant.UserRight;
+import ph.com.guanzongroup.appdriver.iface.GValidator;
+import ph.com.guanzongroup.appdriver.token.RequestAccess;
 import ph.com.guanzongroup.cas.clt.controller.Client_Master;
 import ph.com.guanzongroup.cas.clt.controller.AP_Client_Master;
 import ph.com.guanzongroup.cas.clt.services.ClientControllers;
@@ -107,6 +107,10 @@ import ph.com.guanzongroup.cas.porc.status.PurchaseOrderReceivingStatus;
 import ph.com.guanzongroup.cas.porc.status.PurchaseOrderReturnStatus;
 import ph.com.guanzongroup.cas.po.status.PurchaseOrderStatus;
 import ph.com.guanzongroup.cas.porc.utility.CustomJasperViewerReports;
+import ph.com.guanzongroup.cas.porc.validator.PurchaseOrderReceivingValidator;
+import ph.com.guanzongroup.cas.porc.validator.ReceivingLineRules;
+import ph.com.guanzongroup.cas.porc.validator.ReceivingUnitTypes;
+import ph.com.guanzongroup.cas.porc.validator.PurchaseOrderReceiving_MC;
 import ph.com.guanzongroup.cas.porc.validator.PurchaseOrderReceivingValidatorFactory;
 import ph.com.guanzongroup.cas.fund.tbj.TBJEntry;
 import ph.com.guanzongroup.cas.fund.tbj.TBJTransaction;
@@ -114,8 +118,8 @@ import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.JSONParser;
 import org.json.simple.parser.ParseException;
-import org.rmj.cas.core.APTransaction;
-import org.rmj.cas.core.GLTransaction;
+import ph.com.guanzongroup.cas.core.APTransaction;
+import ph.com.guanzongroup.cas.core.GLTransaction;
 import ph.com.guanzongroup.cas.fund.controller.CachePayable;
 import ph.com.guanzongroup.cas.fund.controller.Journal;
 import ph.com.guanzongroup.cas.fund.model.Model_Journal_Master;
@@ -416,9 +420,9 @@ public class PurchaseOrderReceiving extends Transaction {
            //if not authorized, check the type type of authorization required 
            if(((String)poJSON.get("code")).equalsIgnoreCase("regular")){
                 //show process need regular authorization
-                ShowMessageFX.Warning((String)poJSON.get("warning"), "Authorization Required", null);
+                showWarning((String)poJSON.get("warning"), "Authorization Required");
                 //get authorization from authoried personnel
-                poJSON = ShowDialogFX.getUserApproval(poGRider);
+                poJSON = requestUserApproval();
                 if("error".equals((String)poJSON.get("result"))){
                     return poJSON;
                 }
@@ -548,7 +552,7 @@ public class PurchaseOrderReceiving extends Transaction {
                     JSONObject loJson = (JSONObject)loMatrix.get(0);
 
                     //check if current user is authorized to approved this transaction
-                    poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                    poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), poGRider.getUserID());
 
                     //If not authorized/request system approval
                     if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
@@ -560,7 +564,7 @@ public class PurchaseOrderReceiving extends Transaction {
                         //check if approving officer is authorized
                         String lsUserIDxx = poJSON.get("sUserIDxx").toString();
                         //check if current user is authorized to approved this transaction
-                        poJSON = check.authTrans((String) loJson.get("sAuthType"), lsUserIDxx);
+                        poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), lsUserIDxx);
                         //user is not authorized
                         if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
                             return poJSON;
@@ -611,6 +615,12 @@ public class PurchaseOrderReceiving extends Transaction {
             return poJSON;
         }
         
+        //WI-0021: the approval check (seekApproval) registers this action in xxxSysAction
+        //on first use with its own beginTrans, which failed inside the transaction below
+        //("Execution Sequence Error"). Register it first; validation stays inside the
+        //transaction (the General matrix check writes there and relies on its rollback).
+        registerConfirmAction();
+
         poGRider.beginTrans("UPDATE STATUS", "ConfirmTransaction", SOURCE_CODE, Master().getTransactionNo());
         
         poJSON = isEntryOkay(lsStatus);
@@ -618,15 +628,22 @@ public class PurchaseOrderReceiving extends Transaction {
             poGRider.rollbackTrans();
             return poJSON;
         }
-        
+
         poJSON = confirmAuth(poJSON);
         if (!"success".equals((String) poJSON.get("result"))) {
             poJSON = seekApproval();
-            
+
             if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
                 poGRider.rollbackTrans();
                 return poJSON;
             }
+        }
+
+        //WI-0021 RC-ISS-05/06: for MC, MP and Vehicle, Confirm is the approval and the preparer cannot give it
+        poJSON = checkConfirmingUser();
+        if (!"success".equals((String) poJSON.get("result"))) {
+            poGRider.rollbackTrans();
+            return poJSON;
         }
 
         //Set receive qty to Purchase Order / PO Return
@@ -637,8 +654,15 @@ public class PurchaseOrderReceiving extends Transaction {
         }
         
         try {
-            //Update Purchase Order / PO Return 
+            //Update Purchase Order / PO Return
             poJSON = saveUpdateOthers(PurchaseOrderReceivingStatus.CONFIRMED);
+            if (!"success".equals((String) poJSON.get("result"))) {
+                poGRider.rollbackTrans();
+                return poJSON;
+            }
+
+            //WI-0021 RC-ISS-02: MC serials held on the receiving become Inv_Serial records now
+            poJSON = writeHeldSerials();
             if (!"success".equals((String) poJSON.get("result"))) {
                 poGRider.rollbackTrans();
                 return poJSON;
@@ -1075,7 +1099,7 @@ public class PurchaseOrderReceiving extends Transaction {
                         JSONObject loJson = (JSONObject)loMatrix.get(0);
 
                         //check if current user is authorized to approved this transaction
-                        poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                        poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), poGRider.getUserID());
                         
                         //If not authorized/request system approval
                         if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
@@ -1087,7 +1111,7 @@ public class PurchaseOrderReceiving extends Transaction {
                             //check if approving officer is authorized
                             String lsUserIDxx = poJSON.get("sUserIDxx").toString();
                             //check if current user is authorized to approved this transaction
-                            poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                            poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), lsUserIDxx);
                             //user is not authorized
                             if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
                                 return poJSON;
@@ -1217,7 +1241,7 @@ public class PurchaseOrderReceiving extends Transaction {
                         JSONObject loJson = (JSONObject)loMatrix.get(0);
 
                         //check if current user is authorized to approved this transaction
-                        poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                        poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), poGRider.getUserID());
                         
                         //If not authorized/request system approval
                         if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
@@ -1229,7 +1253,7 @@ public class PurchaseOrderReceiving extends Transaction {
                             //check if approving officer is authorized
                             String lsUserIDxx = poJSON.get("sUserIDxx").toString();
                             //check if current user is authorized to approved this transaction
-                            poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                            poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), lsUserIDxx);
                             //user is not authorized
                             if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
                                 return poJSON;
@@ -1636,7 +1660,7 @@ public class PurchaseOrderReceiving extends Transaction {
                         JSONObject loJson = (JSONObject)loMatrix.get(0);
 
                         //check if current user is authorized to approved this transaction
-                        poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                        poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), poGRider.getUserID());
                         
                         //If not authorized/request system approval
                         if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
@@ -1648,7 +1672,7 @@ public class PurchaseOrderReceiving extends Transaction {
                             //check if approving officer is authorized
                             String lsUserIDxx = poJSON.get("sUserIDxx").toString();
                             //check if current user is authorized to approved this transaction
-                            poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                            poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), lsUserIDxx);
                             //user is not authorized
                             if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
                                 return poJSON;
@@ -1868,7 +1892,7 @@ public class PurchaseOrderReceiving extends Transaction {
                         JSONObject loJson = (JSONObject)loMatrix.get(0);
 
                         //check if current user is authorized to approved this transaction
-                        poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                        poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), poGRider.getUserID());
                         
                         //If not authorized/request system approval
                         if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
@@ -1880,7 +1904,7 @@ public class PurchaseOrderReceiving extends Transaction {
                             //check if approving officer is authorized
                             String lsUserIDxx = poJSON.get("sUserIDxx").toString();
                             //check if current user is authorized to approved this transaction
-                            poJSON = check.authTrans((String) loJson.get("sAuthType"), poGRider.getUserID());
+                            poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), lsUserIDxx);
                             //user is not authorized
                             if(!"success".equalsIgnoreCase((String)poJSON.get("result"))){
                                 return poJSON;
@@ -4512,10 +4536,19 @@ public class PurchaseOrderReceiving extends Transaction {
                 return poJSON;
             }
 
-            paOthers.get(getPurchaseOrderReceivingSerialCount() - 1).setSerial01(paOthers.get(getPurchaseOrderReceivingSerialCount() - 1).InventorySerial().getSerial01());
-            paOthers.get(getPurchaseOrderReceivingSerialCount() - 1).setSerial02(paOthers.get(getPurchaseOrderReceivingSerialCount() - 1).InventorySerial().getSerial02());
-            paOthers.get(getPurchaseOrderReceivingSerialCount() - 1).setConductionStickerNo(paOthers.get(getPurchaseOrderReceivingSerialCount() - 1).InventorySerialRegistration().getConductionStickerNo());
-            paOthers.get(getPurchaseOrderReceivingSerialCount() - 1).setPlateNo(paOthers.get(getPurchaseOrderReceivingSerialCount() - 1).InventorySerialRegistration().getPlateNoP());
+            Model_POR_Serial loLoaded = paOthers.get(getPurchaseOrderReceivingSerialCount() - 1);
+            if (loLoaded.hasHeldSerial()) {
+                //WI-0021: serial data held on the receiving (no Inv_Serial until Confirm)
+                loLoaded.setSerial01(loLoaded.getHeldValue("sSerial01"));
+                loLoaded.setSerial02(loLoaded.getHeldValue("sSerial02"));
+                loLoaded.setConductionStickerNo(loLoaded.getHeldValue("sCStckrNo"));
+                loLoaded.setPlateNo(loLoaded.getHeldValue("sPlateNoP"));
+            } else {
+                loLoaded.setSerial01(loLoaded.InventorySerial().getSerial01());
+                loLoaded.setSerial02(loLoaded.InventorySerial().getSerial02());
+                loLoaded.setConductionStickerNo(loLoaded.InventorySerialRegistration().getConductionStickerNo());
+                loLoaded.setPlateNo(loLoaded.InventorySerialRegistration().getPlateNoP());
+            }
 
         } else {
 
@@ -4807,7 +4840,11 @@ public class PurchaseOrderReceiving extends Transaction {
         
 //        lsSQL = MiscUtil.addCondition(lsSQL, " a.sStockIDx = " + SQLUtil.toSQL(paOthers.get(row).getStockId())
 //                                                + " AND a.sSerialID <> " +  SQLUtil.toSQL(paOthers.get(row).getSerialId()) 
-        lsSQL = MiscUtil.addCondition(lsSQL, " a.sSerialID <> " +  SQLUtil.toSQL(paOthers.get(row).getSerialId())
+        //WI-0021: a held serial's ID may belong to another unit in Inv_Serial; skip
+        //that record only when it is this row's own
+        boolean lbSkipOwnId = !(defersSerialRecords() && paOthers.get(row).hasHeldSerial())
+                || ownsSerialRecord(paOthers.get(row));
+        lsSQL = MiscUtil.addCondition(lsSQL, (lbSkipOwnId ? " a.sSerialID <> " +  SQLUtil.toSQL(paOthers.get(row).getSerialId()) : " TRUE")
                                             + " AND c.sIndstCdx = " + SQLUtil.toSQL(Master().getIndustryId()) //TODO
                                                 
         );
@@ -4864,7 +4901,24 @@ public class PurchaseOrderReceiving extends Transaction {
         } catch (SQLException e) {
             loJSON.put("result", "success");
         }
-        
+
+        //WI-0021: an MC serial held on another Open receiving is not in Inv_Serial yet
+        if (!"error".equals((String) loJSON.get("result"))) {
+            String lsValue;
+            switch (columnName) {
+                case "serial01": lsValue = paOthers.get(row).getSerial01(); break;
+                case "serial02": lsValue = paOthers.get(row).getSerial02(); break;
+                case "csno": lsValue = paOthers.get(row).getConductionStickerNo(); break;
+                case "plateno": lsValue = paOthers.get(row).getPlateNo(); break;
+                default: lsValue = "";
+            }
+            String lsOther = findHeldSerialElsewhere(columnName, lsValue);
+            if (!lsOther.isEmpty()) {
+                loJSON.put("result", "error");
+                loJSON.put("sTransNox", lsOther);
+            }
+        }
+
         return loJSON;
     }
 
@@ -4881,6 +4935,9 @@ public class PurchaseOrderReceiving extends Transaction {
                 }
             }
         }
+        //user test 2026-12-24 (MC-03, CAR-03): no "result" here kept Brand / Model locked on every new
+        //direct line, because the screens enable them only on "success"
+        poJSON.put("result", "success");
         return poJSON;
     }
 
@@ -6047,7 +6104,7 @@ public class PurchaseOrderReceiving extends Transaction {
         if ((PurchaseOrderReceivingStatus.CONFIRMED.equals(Master().getTransactionStatus()) || lbRequireApproval)
                 && !pbIsFinance && !pbIsPrint) {
             if (poGRider.getUserLevel() <= UserRight.ENCODER) {
-                poJSON = ShowDialogFX.getUserApproval(poGRider);
+                poJSON = requestUserApproval();
                 if (!"success".equals((String) poJSON.get("result"))) {
                     return poJSON;
                 } else {
@@ -6060,7 +6117,7 @@ public class PurchaseOrderReceiving extends Transaction {
                 setApproving((String) poJSON.get("sUserIDxx"));
             }
         }
-                
+
         if (getEditMode() == EditMode.UPDATE) {
             PurchaseOrderReceiving loRecord = new PurchaseOrderReceivingControllers(poGRider, null).PurchaseOrderReceiving();
             loRecord.InitTransaction();
@@ -6533,7 +6590,19 @@ public class PurchaseOrderReceiving extends Transaction {
             
             //Save Inventory Serial Information
             int lnCtr, lnRow;
-            for (lnRow = 0; lnRow <= getPurchaseOrderReceivingSerialCount() - 1; lnRow++) {        
+            psHeldSerialLast = null; //read the last serial ID fresh on every save
+            boolean lbHoldSerials = defersSerialRecords()
+                    && PurchaseOrderReceivingStatus.OPEN.equals(Master().getTransactionStatus());
+            for (lnRow = 0; lnRow <= getPurchaseOrderReceivingSerialCount() - 1; lnRow++) {
+                //WI-0021 RC-ISS-02: an Open MC / MP / Vehicle / Appliances receiving keeps its serials here; Inv_Serial is written on Confirm
+                if (lbHoldSerials) {
+                    poJSON = holdSerial(lnRow);
+                    if (!"success".equals((String) poJSON.get("result"))) {
+                        return poJSON;
+                    }
+                    continue;
+                }
+
                 //Purchase Order Receiving Serial
                 InvSerial loInvSerial = new InvControllers(poGRider, logwrapr).InventorySerial();
                 //1. Check for Serial ID
@@ -6652,7 +6721,405 @@ public class PurchaseOrderReceiving extends Transaction {
         return poJSON;
     }
     
-    public JSONObject uploadCASAttachments(GRiderCAS instance, String access, int fnRow, String fsOriginalFileName) throws Exception{       
+    //WI-0021 RC-ISS-02/04 (owner, 2026-12-14) ------------------------------------------
+    static final String HOLDING_MISSING = "This PC or database is missing the new PO_Receiving_Serial columns (WI-0021)."
+            + "\nPlease contact the System Administrator for assistance.";
+
+    /** Last serial ID handed out to a held serial during the current save. */
+    private String psHeldSerialLast = null;
+
+    /**
+     * Whether serial records wait for Confirm (RC-ISS-02). MC, MP, Vehicle and Appliances
+     * (RC-ISS-03); the other industries have no serials and keep the old path.
+     */
+    protected boolean defersSerialRecords() {
+        return isIndustry(PurchaseOrderReceivingStatus.Industry.MOTORCYCLE,
+                PurchaseOrderReceivingStatus.Industry.MOBILEPHONE, PurchaseOrderReceivingStatus.Industry.CAR,
+                PurchaseOrderReceivingStatus.Industry.CAR_Nissan, PurchaseOrderReceivingStatus.Industry.CAR_Any,
+                PurchaseOrderReceivingStatus.Industry.APPLIANCES);
+    }
+
+    private boolean isIndustry(String... faIndustries) {
+        for (String lsIndustry : faIndustries) {
+            if (lsIndustry.equals(Master().getIndustryId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** A new serial ID for a held serial, after the last one in Inv_Serial and PO_Receiving_Serial. */
+    private String nextHeldSerialId() throws SQLException {
+        String lsPrefix = poGRider.getBranchCode() + new SimpleDateFormat("yy").format(poGRider.getServerDate());
+        if (psHeldSerialLast == null) {
+            String lsSQL = "SELECT MAX(sSerialID) FROM Inv_Serial WHERE sSerialID LIKE " + SQLUtil.toSQL(lsPrefix + "%")
+                    + " UNION ALL SELECT MAX(sSerialID) FROM PO_Receiving_Serial WHERE sSerialID LIKE " + SQLUtil.toSQL(lsPrefix + "%");
+            ResultSet loRS = poGRider.executeQuery(lsSQL);
+            if (loRS == null) {
+                throw new SQLException("Unable to read the last serial ID. " + poGRider.getMessage());
+            }
+            String lsLast = "";
+            try {
+                while (loRS.next()) {
+                    lsLast = ReceivingSerialIds.higher(lsLast, loRS.getString(1));
+                }
+            } finally {
+                MiscUtil.close(loRS);
+            }
+            //IDs already given to rows of this receiving that are not saved yet
+            for (Model_POR_Serial loRow : paOthers) {
+                String lsId = loRow.getSerialId();
+                if (lsId != null && lsId.startsWith(lsPrefix)) {
+                    lsLast = ReceivingSerialIds.higher(lsLast, lsId);
+                }
+            }
+            psHeldSerialLast = lsLast;
+        }
+        psHeldSerialLast = ReceivingSerialIds.next(lsPrefix, psHeldSerialLast, 12);
+        return psHeldSerialLast;
+    }
+
+    /** Save one serial row with its data held on PO_Receiving_Serial (no Inv_Serial yet). */
+    private JSONObject holdSerial(int fnRow) throws SQLException, GuanzonException {
+        Model_POR_Serial loRow = paOthers.get(fnRow);
+        if (!loRow.hasHoldingColumns()) {
+            poJSON = new JSONObject();
+            poJSON.put("result", "error");
+            poJSON.put("message", HOLDING_MISSING);
+            return poJSON;
+        }
+        if (loRow.getSerialId() == null || loRow.getSerialId().isEmpty()) {
+            loRow.setSerialId(nextHeldSerialId());
+        }
+        loRow.setHeldValue("sSerial01", loRow.getSerial01());
+        loRow.setHeldValue("sSerial02", loRow.getSerial02());
+        loRow.setHeldValue("sCStckrNo", loRow.getConductionStickerNo());
+        loRow.setHeldValue("sPlateNoP", loRow.getPlateNo());
+        //RC-ISS-12: unit type follows the receiving line (it starts from the item and the
+        //line may change it while Open); the item's value when the line has none
+        String lsUnitType = Detail(loRow.getEntryNo() - 1).getUnitType();
+        loRow.setHeldValue("cUnitType", (lsUnitType == null || lsUnitType.trim().isEmpty())
+                ? loRow.Inventory().getUnitType() : lsUnitType);
+        //same condition rule as the Inv_Serial save it replaces
+        loRow.setHeldValue("cConditnx", Detail(loRow.getEntryNo() - 1).PurchaseOrderMaster().getPreOwned() ? "1" : "0");
+        loRow.setTransactionNo(Master().getTransactionNo());
+        loRow.setModifiedDate(poGRider.getServerDate());
+        return loRow.saveRecord();
+    }
+
+    /**
+     * On Confirm: write Inv_Serial and its registration from the held serials,
+     * then point the receiving rows at the Inv_Serial IDs. Runs inside the
+     * Confirm transaction, before the inventory and serial ledger update.
+     */
+    private JSONObject writeHeldSerials() throws SQLException, GuanzonException, CloneNotSupportedException {
+        poJSON = new JSONObject();
+        if (!defersSerialRecords()) {
+            poJSON.put("result", "success");
+            return poJSON;
+        }
+        for (int lnRow = 0; lnRow <= getPurchaseOrderReceivingSerialCount() - 1; lnRow++) {
+            Model_POR_Serial loRow = paOthers.get(lnRow);
+            if (!loRow.hasHoldingColumns()) {
+                poJSON.put("result", "error");
+                poJSON.put("message", HOLDING_MISSING);
+                return poJSON;
+            }
+            String lsHeldId = loRow.getSerialId();
+            if (lsHeldId == null || lsHeldId.isEmpty()) {
+                poJSON.put("result", "error");
+                poJSON.put("message", "Entry No " + loRow.getEntryNo() + ": the serial was not saved. Please save the receiving first.");
+                return poJSON;
+            }
+
+            boolean lbExists = serialRecordExists(lsHeldId);
+            if (!loRow.hasHeldSerial()) {
+                if (lbExists) {
+                    continue; //saved before WI-0021 with nothing held: its Inv_Serial is already complete
+                }
+                poJSON.put("result", "error");
+                poJSON.put("message", "Entry No " + loRow.getEntryNo() + ": serial cannot be empty.");
+                return poJSON;
+            }
+
+            //A held ID may since have been given to another unit by Inv_Serial's own
+            //numbering: update only the record that is this row's (same stock and serial)
+            lbExists = lbExists && ownsSerialRecord(loRow);
+            InvSerial loInvSerial = new InvControllers(poGRider, logwrapr).InventorySerial();
+            if (lbExists) {
+                //saved before WI-0021 (Inv_Serial written on Save): update it
+                poJSON = loInvSerial.openRecord(lsHeldId);
+                if (!"success".equals((String) poJSON.get("result"))) {
+                    return poJSON;
+                }
+                poJSON = loInvSerial.updateRecord();
+            } else {
+                poJSON = loInvSerial.newRecord();
+            }
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
+
+            String lsUnitType = loRow.getHeldValue("cUnitType");
+            loInvSerial.getModel().setIndustryCode(Master().getIndustryId());
+            loInvSerial.getModel().setCondition(loRow.getHeldValue("cConditnx").isEmpty() ? "0" : loRow.getHeldValue("cConditnx"));
+            loInvSerial.getModel().setStockId(loRow.getStockId());
+            loInvSerial.getModel().setSerial01(loRow.getHeldValue("sSerial01"));
+            loInvSerial.getModel().setSerial02(loRow.getHeldValue("sSerial02"));
+            loInvSerial.getModel().setUnitType(lsUnitType.isEmpty() ? loRow.Inventory().getUnitType() : lsUnitType);
+            if (loInvSerial.getEditMode() == EditMode.ADDNEW) {
+                loInvSerial.getModel().setBranchCode(poGRider.getBranchCode());
+                loInvSerial.getModel().setCompnyId(Master().getCompanyId());
+            }
+            loInvSerial.SerialRegistration().setConductionStickerNo(loRow.getHeldValue("sCStckrNo"));
+            loInvSerial.SerialRegistration().setPlateNoP(loRow.getHeldValue("sPlateNoP"));
+            loInvSerial.SerialRegistration().setIndustryCode(Master().getIndustryId());
+
+            poJSON = loInvSerial.isEntryOkay();
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
+            loInvSerial.setWithParentClass(true);
+            poJSON = loInvSerial.saveRecord();
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
+
+            //Inv_Serial picks its own ID on save: re-key the receiving row when it differs
+            String lsSerialId = loInvSerial.getModel().getSerialId();
+            if (!lsHeldId.equals(lsSerialId)) {
+                String lsSQL = "UPDATE PO_Receiving_Serial SET sSerialID = " + SQLUtil.toSQL(lsSerialId)
+                        + " WHERE sTransNox = " + SQLUtil.toSQL(Master().getTransactionNo())
+                        + " AND nEntryNox = " + SQLUtil.toSQL(loRow.getEntryNo())
+                        + " AND sSerialID = " + SQLUtil.toSQL(lsHeldId);
+                if (poGRider.executeQuery(lsSQL, "PO_Receiving_Serial", poGRider.getBranchCode(), "", "") <= 0) {
+                    poJSON = new JSONObject();
+                    poJSON.put("result", "error");
+                    poJSON.put("message", "Unable to link serial " + loRow.getHeldValue("sSerial01")
+                            + " to the receiving. " + poGRider.getMessage());
+                    return poJSON;
+                }
+                loRow.setSerialId(lsSerialId);
+            }
+        }
+        poJSON = new JSONObject();
+        poJSON.put("result", "success");
+        return poJSON;
+    }
+
+    /**
+     * Whether the Inv_Serial record with this row's ID is this row's own unit: same
+     * stock and the same engine or frame number as held. A held ID is not reserved in
+     * Inv_Serial, so another unit's record can carry it (found by ReceivingMotorcycleIT).
+     */
+    private boolean ownsSerialRecord(Model_POR_Serial foRow) throws SQLException {
+        String lsSerial01 = foRow.getHeldValue("sSerial01");
+        String lsSerial02 = foRow.getHeldValue("sSerial02");
+        if (lsSerial01.isEmpty() && lsSerial02.isEmpty()) {
+            return false;
+        }
+        String lsSQL = "SELECT sSerialID FROM Inv_Serial"
+                + " WHERE sSerialID = " + SQLUtil.toSQL(foRow.getSerialId())
+                + " AND sStockIDx = " + SQLUtil.toSQL(foRow.getStockId())
+                + " AND (" + (lsSerial01.isEmpty() ? "FALSE" : "sSerial01 = " + SQLUtil.toSQL(lsSerial01))
+                + " OR " + (lsSerial02.isEmpty() ? "FALSE" : "sSerial02 = " + SQLUtil.toSQL(lsSerial02)) + ")";
+        ResultSet loRS = poGRider.executeQuery(lsSQL);
+        if (loRS == null) {
+            throw new SQLException("Unable to check serial " + foRow.getSerialId() + ". " + poGRider.getMessage());
+        }
+        try {
+            return loRS.next();
+        } finally {
+            MiscUtil.close(loRS);
+        }
+    }
+
+    private boolean serialRecordExists(String fsSerialId) throws SQLException {
+        ResultSet loRS = poGRider.executeQuery("SELECT sSerialID FROM Inv_Serial WHERE sSerialID = " + SQLUtil.toSQL(fsSerialId));
+        if (loRS == null) {
+            throw new SQLException("Unable to check serial " + fsSerialId + ". " + poGRider.getMessage());
+        }
+        try {
+            return loRS.next();
+        } finally {
+            MiscUtil.close(loRS);
+        }
+    }
+
+    /**
+     * Whether the user who prepared a receiving may also confirm it. Confirm is the
+     * receiving's approval (owner, 2026-12-14). MC, MP and Vehicle: no (RC-ISS-05, as
+     * for the PO; Internal Audit sign-off pending as PO-ISS-12). Other industries: unchanged.
+     */
+    protected boolean isSelfConfirmAllowed() {
+        return !isIndustry(PurchaseOrderReceivingStatus.Industry.MOTORCYCLE,
+                PurchaseOrderReceivingStatus.Industry.MOBILEPHONE, PurchaseOrderReceivingStatus.Industry.CAR,
+                PurchaseOrderReceivingStatus.Industry.CAR_Nissan, PurchaseOrderReceivingStatus.Industry.CAR_Any);
+    }
+
+    /**
+     * Registers the Confirm action in xxxSysAction when missing, outside any DB
+     * transaction (ActionAuthManager does it with its own beginTrans). It must be
+     * called directly from ConfirmTransaction: ActionAuthManager takes the action's
+     * name from the caller of the method that creates it. No dialog is shown.
+     */
+    private void registerConfirmAction() throws SQLException, GuanzonException {
+        new ActionAuthManager(poGRider, "cas-purchasing").isAuthorized();
+    }
+
+    /**
+     * WI-0021 RC-ISS-12: whether a line has a unit type to pick. Only serialized
+     * lines of MC, MP and Vehicle have one (RC-ISS-03); see {@link ReceivingUnitTypes}.
+     */
+    public boolean hasUnitType(int fnRow) {
+        return fnRow >= 0 && fnRow < getDetailCount() && Detail(fnRow).isSerialized()
+                && !ReceivingUnitTypes.labels(Master().getIndustryId()).isEmpty();
+    }
+
+    /**
+     * WI-0021 RC-ISS-12: changes a line's unit type. Allowed only while the receiving
+     * is Open and being edited; the held serials take it on Save and Inv_Serial on Confirm.
+     */
+    public JSONObject setLineUnitType(int fnRow, String fsCode) {
+        poJSON = new JSONObject();
+        poJSON.put("result", "error");
+        if (getEditMode() != EditMode.ADDNEW && getEditMode() != EditMode.UPDATE) {
+            poJSON.put("message", "The receiving is not being edited.");
+            return poJSON;
+        }
+        if (!PurchaseOrderReceivingStatus.OPEN.equals(Master().getTransactionStatus())) {
+            poJSON.put("message", "The unit type can be changed only while the receiving is Open.");
+            return poJSON;
+        }
+        if (!hasUnitType(fnRow)) {
+            poJSON.put("message", "This line has no unit type.");
+            return poJSON;
+        }
+        if (!ReceivingUnitTypes.isValid(Master().getIndustryId(), fsCode)) {
+            poJSON.put("message", "Invalid unit type.");
+            return poJSON;
+        }
+        return Detail(fnRow).setUnitType(fsCode);
+    }
+
+    /**
+     * The approving-officer dialog (JavaFX). Overridable so the receiving can be
+     * driven with nobody at the screen (integration tests); screens are unchanged.
+     */
+    protected JSONObject requestUserApproval() {
+        return ShowDialogFX.getUserApproval(poGRider);
+    }
+
+    /** A warning box (JavaFX); overridable like {@link #requestUserApproval()}. */
+    protected void showWarning(String fsMessage, String fsTitle) {
+        ShowMessageFX.Warning(fsMessage, fsTitle, null);
+    }
+
+    /** Users who created this receiving (audit log ADD NEW). */
+    private java.util.Set<String> getPreparerIds() throws SQLException, GuanzonException {
+        String lsSQL = "SELECT sModified FROM xxxAuditLogMaster"
+                + " WHERE sSourceNo = " + SQLUtil.toSQL(Master().getTransactionNo())
+                + " AND sEventNme LIKE 'ADD%NEW'"
+                + " AND sRemarksx = " + SQLUtil.toSQL(Master().getTable());
+        ResultSet loRS = poGRider.executeQuery(lsSQL);
+        if (loRS == null) {
+            throw new SQLException("Unable to check who prepared receiving " + Master().getTransactionNo() + ".");
+        }
+        java.util.Set<String> laIds = new java.util.HashSet<>();
+        try {
+            while (loRS.next()) {
+                String lsUser = loRS.getString("sModified");
+                if (lsUser != null && !lsUser.isEmpty()) {
+                    //user ids longer than 10 characters are stored encrypted (as in cas-po)
+                    laIds.add(lsUser.length() > 10 ? poGRider.Decrypt(lsUser) : lsUser);
+                }
+            }
+        } finally {
+            MiscUtil.close(loRS);
+        }
+        return laIds;
+    }
+
+    /**
+     * When self-confirmation is not allowed and the confirming authority (the
+     * approving officer, else the current user) prepared the receiving, another
+     * authorized officer must confirm it.
+     */
+    private JSONObject checkConfirmingUser() throws SQLException, GuanzonException {
+        poJSON = new JSONObject();
+        if (pbWthParent || isSelfConfirmAllowed()) {
+            poJSON.put("result", "success");
+            return poJSON;
+        }
+        java.util.Set<String> laPreparers = getPreparerIds();
+        String lsConfirmedBy = (psApprover != null && !psApprover.isEmpty()) ? psApprover : poGRider.getUserID();
+        if (!laPreparers.contains(lsConfirmedBy)) {
+            poJSON.put("result", "success");
+            return poJSON;
+        }
+
+        showWarning("The user who prepared this receiving cannot confirm it."
+                + " Another approving officer must confirm it.", "Authorization Required");
+        poJSON = requestUserApproval();
+        if (!"success".equals((String) poJSON.get("result"))) {
+            return poJSON;
+        }
+        String lsOfficer = poJSON.get("sUserIDxx").toString();
+        int lnLevel = Integer.parseInt(poJSON.get("nUserLevl").toString());
+        poJSON = new JSONObject();
+        if (laPreparers.contains(lsOfficer)) {
+            poJSON.put("result", "error");
+            poJSON.put("message", "The user who prepared this receiving cannot confirm it. Another approving officer must confirm it.");
+            return poJSON;
+        }
+        JSONObject loAuth = new ActionAuthManager(poGRider, "cas-purchasing").isAuthorized(lsOfficer, lnLevel);
+        if (!"true".equalsIgnoreCase((String) loAuth.get("result"))) {
+            poJSON.put("result", "error");
+            poJSON.put("message", "User is not an authorized approving officer.");
+            return poJSON;
+        }
+        setApproving(lsOfficer);
+        psApprover = lsOfficer;
+        poJSON.put("result", "success");
+        return poJSON;
+    }
+
+    /** A serial held on another Open receiving (not yet in Inv_Serial); "" when none. */
+    private String findHeldSerialElsewhere(String fsColumn, String fsValue) throws SQLException {
+        if (fsValue == null || fsValue.isEmpty() || !defersSerialRecords()) {
+            return "";
+        }
+        String lsSQL;
+        switch (fsColumn) {
+            case "serial01":
+            case "serial02":
+                lsSQL = " ( s.sSerial01 = " + SQLUtil.toSQL(fsValue) + " OR s.sSerial02 = " + SQLUtil.toSQL(fsValue) + " ) ";
+                break;
+            case "csno":
+            case "plateno":
+                lsSQL = " ( s.sCStckrNo = " + SQLUtil.toSQL(fsValue) + " OR s.sPlateNoP = " + SQLUtil.toSQL(fsValue) + " ) ";
+                break;
+            default:
+                return "";
+        }
+        lsSQL = "SELECT s.sTransNox FROM PO_Receiving_Serial s"
+                + " JOIN PO_Receiving_Master m ON m.sTransNox = s.sTransNox"
+                + " WHERE m.cTranStat = " + SQLUtil.toSQL(PurchaseOrderReceivingStatus.OPEN)
+                + " AND s.sTransNox <> " + SQLUtil.toSQL(Master().getTransactionNo())
+                + " AND " + lsSQL + " LIMIT 1";
+        ResultSet loRS = poGRider.executeQuery(lsSQL);
+        if (loRS == null) {
+            throw new SQLException("Unable to check held serials. " + poGRider.getMessage());
+        }
+        try {
+            return loRS.next() ? loRS.getString(1) : "";
+        } finally {
+            MiscUtil.close(loRS);
+        }
+    }
+    //end WI-0021 ----------------------------------------------------------------------------
+
+    public JSONObject uploadCASAttachments(GRiderCAS instance, String access, int fnRow, String fsOriginalFileName) throws Exception{
         poJSON = new JSONObject();
         String hash;
         String lsFile = paAttachments.get(fnRow).getModel().getFileName();
@@ -7311,6 +7778,26 @@ public class PurchaseOrderReceiving extends Transaction {
         loValidator.setTransactionStatus(status);
         loValidator.setMaster(poMaster);
 //        loValidator.setDetail(paDetail);
+        //WI-0021: industry rules (e.g. MC direct-receiving reason) read the lines
+        if (loValidator instanceof PurchaseOrderReceivingValidator) {
+            ((PurchaseOrderReceivingValidator) loValidator).setDetailRows(paDetail);
+        }
+
+        //WI-0021 RC-ISS-09 (all industries; RC-ISS-03): a direct receiving needs a reason in
+        //Remarks. The MC rules (MC, MP, Vehicle, Appliances) check it themselves; for the
+        //others it comes first, before the General matrix check raises a request with the Remarks.
+        if (PurchaseOrderReceivingStatus.CONFIRMED.equals(status) && !(loValidator instanceof PurchaseOrderReceiving_MC)) {
+            java.util.List<String> laStockIds = new java.util.ArrayList<>();
+            java.util.List<String> laOrderNos = new java.util.ArrayList<>();
+            for (int lnCtr = 0; lnCtr < getDetailCount(); lnCtr++) {
+                laStockIds.add(Detail(lnCtr).getStockId());
+                laOrderNos.add(Detail(lnCtr).getOrderNo());
+            }
+            poJSON = ReceivingLineRules.checkDirectReason(Master().getPurpose(), laStockIds, laOrderNos, Master().getRemarks());
+            if (!"success".equals((String) poJSON.get("result"))) {
+                return poJSON;
+            }
+        }
 
         poJSON = loValidator.validate();
 

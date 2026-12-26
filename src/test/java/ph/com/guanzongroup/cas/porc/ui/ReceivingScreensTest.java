@@ -1,8 +1,8 @@
 package ph.com.guanzongroup.cas.porc.ui;
 
 import java.util.ServiceLoader;
-import org.guanzon.appdriver.agent.screen.ScreenEntry;
-import org.guanzon.appdriver.agent.screen.ScreenProvider;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenEntry;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenProvider;
 import org.junit.Test;
 
 import static org.junit.Assert.*;
@@ -22,10 +22,23 @@ public class ReceivingScreensTest {
     public void everyScreenHasItsFxml() {
         ReceivingScreens screens = new ReceivingScreens();
         assertEquals("cas-porc", screens.getModule());
-        assertEquals(97, screens.getScreens().size()); //17 General + 80 industry
+        assertEquals(98, screens.getScreens().size()); //18 General (WI-0025: return reports) + 80 industry
         for (ScreenEntry entry : screens.getScreens()) {
             assertNotNull(entry.getFxml(), ReceivingScreens.class.getResource(entry.getFxml()));
             assertTrue(entry.getKeys().toString(), entry.getKeys().stream().anyMatch(k -> k.startsWith("ph.com.guanzongroup.integsys.views.")));
+        }
+    }
+
+    @Test
+    public void everyReturnMenuObjectOpensAScreen() {
+        //WI-0025: the menu objects of the return menus already on the DB and of WI-0025-02-return-menus.sql
+        String[] laIndustries = {"", "MP", "MC", "SPMC", "Car", "SPCar", "MonarchFood", "LP", "Appliances"};
+        for (String lsStep : new String[]{"Entry", "Confirmation", "History"}) {
+            for (String lsIndustry : laIndustries) {
+                String lsKey = "ph.com.guanzongroup.integsys.views.PurchaseOrderReturn_" + lsStep + lsIndustry + "Controller";
+                long lnScreens = new ReceivingScreens().getScreens().stream().filter(e -> e.getKeys().contains(lsKey)).count();
+                assertEquals(lsKey, 1, lnScreens);
+            }
         }
     }
 
@@ -47,7 +60,7 @@ public class ReceivingScreensTest {
             String lsSource = new String(java.nio.file.Files.readAllBytes(
                     new java.io.File(loDir, loCode.getSimpleName() + ".java").toPath()), "UTF-8");
             java.util.Set<String> laDeclared = new java.util.TreeSet<>();
-            for (org.guanzon.appdriver.agent.screen.ScreenAction action : entry.getActions()) {
+            for (ph.com.guanzongroup.appdriver.agent.screen.ScreenAction action : entry.getActions()) {
                 laDeclared.add(action.getKey());
             }
             java.util.Set<String> laUsed = new java.util.TreeSet<>();

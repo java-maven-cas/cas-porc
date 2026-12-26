@@ -1,6 +1,6 @@
 package ph.com.guanzongroup.cas.porc.ui;
 
-import org.guanzon.appdriver.agent.screen.ScreenSignals;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenSignals;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import ph.com.guanzongroup.cas.porc.ui.model.ModelDeliveryAcceptance_Attachment;
@@ -68,16 +68,16 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import java.util.Arrays;
-import org.guanzon.appdriver.agent.ShowMessageFX;
-import org.guanzon.appdriver.base.CommonUtils;
-import org.guanzon.appdriver.base.GRiderCAS;
-import org.guanzon.appdriver.base.GuanzonException;
-import org.guanzon.appdriver.base.MiscUtil;
-import org.guanzon.appdriver.base.SQLUtil;
-import org.guanzon.appdriver.constant.EditMode;
-import org.guanzon.appdriver.agent.screen.ScreenAccess;
-import org.guanzon.appdriver.agent.screen.ScreenFooter;
-import org.guanzon.appdriver.agent.screen.ScreenInterface;
+import ph.com.guanzongroup.appdriver.agent.ShowMessageFX;
+import ph.com.guanzongroup.appdriver.base.CommonUtils;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GuanzonException;
+import ph.com.guanzongroup.appdriver.base.MiscUtil;
+import ph.com.guanzongroup.appdriver.base.SQLUtil;
+import ph.com.guanzongroup.appdriver.constant.EditMode;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenAccess;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenFooter;
+import ph.com.guanzongroup.appdriver.agent.screen.ScreenInterface;
 import ph.com.guanzongroup.cas.porc.status.PurchaseOrderReceivingStatus;
 import org.json.simple.JSONObject;
 import org.json.simple.parser.ParseException;
@@ -103,10 +103,10 @@ import javafx.stage.Modality;
 import javafx.stage.StageStyle;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
-import org.guanzon.appdriver.constant.DocumentType;
-import org.guanzon.appdriver.agent.ShowDialogFX;
-import org.guanzon.appdriver.constant.RecordStatus;
-import org.guanzon.appdriver.constant.UserRight;
+import ph.com.guanzongroup.appdriver.constant.DocumentType;
+import ph.com.guanzongroup.appdriver.agent.ShowDialogFX;
+import ph.com.guanzongroup.appdriver.constant.RecordStatus;
+import ph.com.guanzongroup.appdriver.constant.UserRight;
 
 /**
  * FXML Controller class
@@ -216,6 +216,10 @@ public class DeliveryAcceptance_ConfirmationController implements Initializable,
     private TextField tfModelVariant;
     @FXML
     private CheckBox cbPreOwned;
+    @FXML
+    private Label lblUnitType;
+    @FXML
+    private ComboBox<String> cmbUnitType;
 
     @FXML
     private TextArea taRemarks;
@@ -249,6 +253,7 @@ public class DeliveryAcceptance_ConfirmationController implements Initializable,
         ReceivingProfileView.receiving(poProfile, lblBarcode, tfBarcode, lblDescription, tfDescription,
                 lblBrand, tfBrand, lblModel, tfModel, lblSupersede, tfSupersede, lblExpiry, dpExpiryDate,
                 lblModelVariant, tfModelVariant, cbPreOwned, btnSerials, tblBarcodeDetail);
+        ReceivingUnitTypeField.init(cmbUnitType, () -> poPurchaseReceivingController.PurchaseOrderReceiving(), () -> pnDetail, pxeModuleName);
 
         poPurchaseReceivingController = new ReceivingScreenControllers(oApp, null);
         poJSON = new JSONObject();
@@ -2005,6 +2010,7 @@ public class DeliveryAcceptance_ConfirmationController implements Initializable,
             tfOrderQuantity.setText(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getOrderQty().doubleValue()));
             tfReceiveQuantity.setText(CustomCommonUtil.setIntegerValueToDecimalFormat(poPurchaseReceivingController.PurchaseOrderReceiving().Detail(pnDetail).getQuantity().doubleValue()));
 
+            ReceivingUnitTypeField.load(lblUnitType, cmbUnitType, poPurchaseReceivingController.PurchaseOrderReceiving(), pnDetail);
             updateCaretPositions(apDetail);
         } catch (SQLException | GuanzonException ex) {
             Logger.getLogger(getClass().getName()).log(Level.SEVERE, MiscUtil.getException(ex), ex);
@@ -2913,6 +2919,7 @@ public class DeliveryAcceptance_ConfirmationController implements Initializable,
         tfInventoryType.clear();
         tfMeasure.clear();
         tfCost.clear();
+        ReceivingUnitTypeField.clear(lblUnitType, cmbUnitType);
         tfOrderQuantity.clear();
         tfReceiveQuantity.clear();
 

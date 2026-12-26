@@ -7,9 +7,9 @@ import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.mock;
 
 import java.io.File;
-import org.guanzon.appdriver.agent.services.Model;
-import org.guanzon.appdriver.base.GRiderCAS;
-import org.guanzon.appdriver.constant.EditMode;
+import ph.com.guanzongroup.appdriver.agent.services.Model;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.constant.EditMode;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import ph.com.guanzongroup.cas.porc.Metadata;

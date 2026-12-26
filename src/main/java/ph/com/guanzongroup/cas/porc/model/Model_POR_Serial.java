@@ -8,12 +8,12 @@ package ph.com.guanzongroup.cas.porc.model;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Date;
-import org.guanzon.appdriver.agent.services.Model;
-import org.guanzon.appdriver.agent.services.ReferenceCache;
-import org.guanzon.appdriver.base.GuanzonException;
-import org.guanzon.appdriver.base.MiscUtil;
-import org.guanzon.appdriver.base.SQLUtil;
-import org.guanzon.appdriver.constant.EditMode;
+import ph.com.guanzongroup.appdriver.agent.services.Model;
+import ph.com.guanzongroup.appdriver.agent.services.ReferenceCache;
+import ph.com.guanzongroup.appdriver.base.GuanzonException;
+import ph.com.guanzongroup.appdriver.base.MiscUtil;
+import ph.com.guanzongroup.appdriver.base.SQLUtil;
+import ph.com.guanzongroup.appdriver.constant.EditMode;
 import ph.com.guanzongroup.cas.invx.model.Model_Inv_Serial;
 import ph.com.guanzongroup.cas.invx.model.Model_Inv_Serial_Ledger;
 import ph.com.guanzongroup.cas.invx.model.Model_Inv_Serial_Registration;
@@ -200,6 +200,44 @@ public class Model_POR_Serial extends Model {
         return poInvSerialRegistration.getPlateNoP();
     }
     
+    //WI-0021 RC-ISS-02/04 (owner, 2026-12-14): while a receiving is Open its serial
+    //data is held on PO_Receiving_Serial; Inv_Serial is written on Confirm.
+    //The columns exist only after docs/sql/WI-0021-01 and the metadata XML update.
+    public static final String[] HOLDING_COLUMNS = {"sSerial01", "sSerial02", "sWHouseID", "cUnitType",
+        "cConditnx", "sPNPClrNo", "sCSRValNo", "sCStckrNo", "sPlateNoP"};
+
+    /** Whether this PC's metadata (and so the table) has the holding columns. */
+    public boolean hasHoldingColumns() {
+        try {
+            for (String lsColumn : HOLDING_COLUMNS) {
+                poEntity.findColumn(lsColumn);
+            }
+            return true;
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    /** A held value, or "" when it is not set or the column is missing. */
+    public String getHeldValue(String fsColumn) {
+        try {
+            poEntity.findColumn(fsColumn);
+        } catch (SQLException e) {
+            return "";
+        }
+        Object loValue = getValue(fsColumn);
+        return loValue == null ? "" : String.valueOf(loValue).trim();
+    }
+
+    public JSONObject setHeldValue(String fsColumn, String fsValue) {
+        return setValue(fsColumn, fsValue);
+    }
+
+    /** Whether the serial data of this row is held here (not yet in Inv_Serial). */
+    public boolean hasHeldSerial() {
+        return !getHeldValue("sSerial01").isEmpty() || !getHeldValue("sSerial02").isEmpty();
+    }
+
     @Override
     public String getNextCode() {
         return "";

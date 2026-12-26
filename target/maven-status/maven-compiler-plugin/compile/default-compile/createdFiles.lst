@@ -1,5 +1,6 @@
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingEntryFood.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_EntryController$3.class
+ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnReports.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$Pairs.class
 ph\com\guanzongroup\cas\porc\ui\ReturnScreenControllers.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_ConfirmationController$3.class
@@ -9,7 +10,10 @@ ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnConfirmationUnits
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingPostingUnitsPreOwned.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_EntryController.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingPostingFood.class
+ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReceiving_MP.class
 ph\com\guanzongroup\cas\porc\ui\model\ModelJournalEntry_Detail.class
+ph\com\guanzongroup\cas\porc\controller\ReceivingSerialIds.class
+ph\com\guanzongroup\cas\porc\controller\ReturnReportLayout$Column.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnHistoryUnitsBarcode.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_ConfirmationController$4.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingConfirmationUnits.class
@@ -17,6 +21,7 @@ ph\com\guanzongroup\cas\porc\ui\SIPosting_Controller$5.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_SerialController.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$TriConsumer.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReplacementEntrySpareParts.class
+ph\com\guanzongroup\cas\porc\ui\ReturnAttachmentsPane.class
 ph\com\guanzongroup\cas\porc\ui\model\ModelDeliveryAcceptance_SerialMP.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_HistoryController$3.class
 ph\com\guanzongroup\cas\porc\ui\POReturnPosting_HistoryController.class
@@ -28,12 +33,14 @@ ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$CommaFormater.class
 ph\com\guanzongroup\cas\porc\ui\model\ModelDeliveryAcceptance_Attachment.class
 ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturn_ConfirmationController$1.class
 ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReceiving$OrderDetail.class
+ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnReports$Filter.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingEntryUnitsPreOwned.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReceivingHistoryUnitsPreOwned.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingHistoryUnits.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingPostingSpareParts.class
 ph\com\guanzongroup\cas\porc\utility\CustomJasperViewerReports$3.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnPostingHistoryUnits.class
+ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnReports$SummaryLine.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_ConfirmationController$3.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnConfirmationSpareParts.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_HistoryController$2.class
@@ -41,6 +48,7 @@ ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingConfirmationUn
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$Data.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingEntryUnits.class
 ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturn$1.class
+ph\com\guanzongroup\cas\porc\validator\ReceivingUnitTypes.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingPostingUnits.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_EntryController.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnEntryUnitsBarcode.class
@@ -71,9 +79,11 @@ ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$TriConsumer3.class
 ph\com\guanzongroup\cas\porc\ui\POReplacement_ConfirmationController$1.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_ConfirmationController$2.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_SerialMCController.class
+ph\com\guanzongroup\cas\porc\ui\ReceivingUnitTypeField.class
 ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReturn_General.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingVerificationSpareParts.class
 ph\com\guanzongroup\cas\porc\ui\model\ModelDeliveryAcceptance_Main.class
+ph\com\guanzongroup\cas\porc\controller\MatrixAuth.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnHistoryFood.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_VerificationController$2.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$Status.class
@@ -84,6 +94,8 @@ ph\com\guanzongroup\cas\porc\ui\SIPosting_Controller$1.class
 ph\com\guanzongroup\cas\porc\ui\utility\ScreenShortcuts.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnPostingUnits.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$3.class
+ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnReports$RegisterLine.class
+ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturnReportController$1.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_HistoryController$1.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingVerificationUnits.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingSerials$1.class
@@ -97,6 +109,7 @@ ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReplacementEntryUnitsPr
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_ConfirmationController.class
 ph\com\guanzongroup\cas\porc\ui\POReplacement_EntryController$1.class
 ph\com\guanzongroup\cas\porc\services\PurchaseOrderReceivingControllers.class
+ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturnReportController.class
 ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturn.class
 ph\com\guanzongroup\cas\porc\status\PurchaseOrderReturnStatus$Category.class
 ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturn_EntryController$1.class
@@ -135,6 +148,7 @@ ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$11.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$ComboBoxListener.class
 ph\com\guanzongroup\cas\porc\ui\POReturnPosting_Controller$1.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_ConfirmationController$5.class
+ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReturnRules.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_SerialController$1.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_VerificationController$5.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnEntryUnitsPreOwned.class
@@ -180,6 +194,7 @@ ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturn_ConfirmationController$4.cla
 ph\com\guanzongroup\cas\porc\ui\ReceivingProfile$ItemEntry.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$1.class
 ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReceivingReportsController$1.class
+ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnReports$GroupBy.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingScreens.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_EntryController$5.class
 ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturn_HistoryController.class
@@ -188,6 +203,7 @@ ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingEntrySparePart
 ph\com\guanzongroup\cas\porc\ui\POReturnPosting_HistoryController$2.class
 ph\com\guanzongroup\cas\porc\status\PurchaseOrderReturnStatus.class
 ph\com\guanzongroup\cas\porc\ui\utility\TextFormaterUtil$TextUnaryOperator.class
+ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReceiving_Appliance.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$8.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_ConfirmationController$1.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_Controller$3.class
@@ -227,6 +243,7 @@ ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_EntryController$4.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReplacementConfirmationUnits.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReplacementConfirmationUnitsBarcode.class
 ph\com\guanzongroup\cas\porc\ui\utility\CustomCommonUtil.class
+ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReceiving_Vehicle.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingConfirmationSpareParts.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$TableKeyEvent.class
 ph\com\guanzongroup\cas\porc\model\Model_POReturn_Detail.class
@@ -240,6 +257,7 @@ ph\com\guanzongroup\cas\porc\services\PurchaseOrderReturnModels.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$ReloadableTableTask.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$RowDragLock.class
 ph\com\guanzongroup\cas\porc\ui\utility\TextFormaterUtil.class
+ph\com\guanzongroup\cas\porc\controller\ReturnReportLayout.class
 ph\com\guanzongroup\cas\porc\ui\SIPosting_EntryController$2.class
 ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturn_HistoryController$2.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingVerificationFood.class
@@ -254,8 +272,10 @@ ph\com\guanzongroup\cas\porc\ui\SIPosting_EntryController$1.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReplacementEntryUnitsBarcode.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$SIPostingHistoryUnitsBarcode.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil.class
+ph\com\guanzongroup\cas\porc\validator\PurchaseOrderReceiving_MC.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnConfirmationUnitsPreOwned.class
 ph\com\guanzongroup\cas\porc\utility\CustomJasperViewerReports$5.class
+ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnReports$ReturnedLine.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_ConfirmationController$6.class
 ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturn_ConfirmationController$2.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReplacementConfirmationUnitsPreOwned.class
@@ -264,4 +284,6 @@ ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReceivingConfirmationUn
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$StageManager.class
 ph\com\guanzongroup\cas\porc\ui\DeliveryAcceptance_EntryController$2.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingIndustryScreens$ReturnHistoryUnitsPreOwned.class
+ph\com\guanzongroup\cas\porc\validator\ReceivingLineRules.class
+ph\com\guanzongroup\cas\porc\controller\PurchaseOrderReturnPrint.class
 ph\com\guanzongroup\cas\porc\ui\utility\JFXUtil$BreakLoopException.class

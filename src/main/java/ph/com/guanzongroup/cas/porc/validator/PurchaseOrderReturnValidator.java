@@ -8,9 +8,9 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import org.guanzon.appdriver.base.GRiderCAS;
-import org.guanzon.appdriver.base.GuanzonException;
-import org.guanzon.appdriver.iface.GValidator;
+import ph.com.guanzongroup.appdriver.base.GRiderCAS;
+import ph.com.guanzongroup.appdriver.base.GuanzonException;
+import ph.com.guanzongroup.appdriver.iface.GValidator;
 import ph.com.guanzongroup.cas.invx.InvTransCons;
 import ph.com.guanzongroup.cas.porc.model.Model_POReturn_Detail;
 import ph.com.guanzongroup.cas.porc.model.Model_POReturn_Master;
@@ -30,7 +30,7 @@ public class PurchaseOrderReturnValidator implements GValidator{
     JSONObject poJSON;
     
     Model_POReturn_Master poMaster;
-    ArrayList<Model_POReturn_Detail> paDetail;
+    ArrayList<Model_POReturn_Detail> paDetail = new ArrayList<>();
 
     String SOURCE_CD = InvTransCons.PURCHASE_RETURN;
     
@@ -73,9 +73,9 @@ public class PurchaseOrderReturnValidator implements GValidator{
         try {
             switch (psTranStat){
                 case PurchaseOrderReturnStatus.OPEN:
-                    return validateNew();
+                    return withResult(validateNew());
                 case PurchaseOrderReturnStatus.CONFIRMED:
-                    return validateConfirmed();
+                    return withResult(validateConfirmed());
                 case PurchaseOrderReturnStatus.POSTED:
                     return validatePosted();
                 case PurchaseOrderReturnStatus.PAID:
@@ -85,15 +85,15 @@ public class PurchaseOrderReturnValidator implements GValidator{
                 case PurchaseOrderReturnStatus.VOID:
                     return validateVoid();
                 case PurchaseOrderReturnStatus.RETURNED:
-                    return validateReturned();
+                    return withResult(validateReturned());
                 default:
                     poJSON = new JSONObject();
                     poJSON.put("result", "success");
             }
-        } catch (SQLException ex) {
-            Logger.getLogger(PurchaseOrderReturnValidator.class.getName()).log(Level.SEVERE, null, ex);
-        } catch (GuanzonException ex) {
-            Logger.getLogger(PurchaseOrderReturnValidator.class.getName()).log(Level.SEVERE, null, ex);
+        } catch (SQLException | GuanzonException ex) {
+            //WI-0025 (F7): report the error instead of a result-less JSON
+            Logger.getLogger(PurchaseOrderReturnValidator.class.getName()).log(Level.SEVERE, ex.getMessage(), ex);
+            return PurchaseOrderReturnRules.error(ex.getMessage());
         }
         
         return poJSON;
@@ -344,6 +344,14 @@ public class PurchaseOrderReturnValidator implements GValidator{
         return localDate;
     }
     
+
+    /** WI-0025 (F7): the checks above set only a message when they fail. */
+    private static JSONObject withResult(JSONObject foJSON) {
+        if (!foJSON.containsKey("result")) {
+            foJSON.put("result", "error");
+        }
+        return foJSON;
+    }
 
     /** Whether a missing industry is an error (General does not check it). */
     protected boolean checksIndustry() {
