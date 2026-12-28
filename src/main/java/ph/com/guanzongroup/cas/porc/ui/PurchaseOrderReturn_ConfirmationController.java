@@ -12,6 +12,7 @@ import ph.com.guanzongroup.cas.porc.ui.model.ModelPurchaseOrderReturn_Detail;
 import ph.com.guanzongroup.cas.porc.ui.model.ModelPurchaseOrderReturn_Main;
 import ph.com.guanzongroup.cas.porc.ui.utility.CustomCommonUtil;
 import ph.com.guanzongroup.cas.porc.ui.utility.JFXUtil;
+import ph.com.guanzongroup.cas.porc.ui.utility.ScreenShortcuts;
 import java.net.URL;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -246,6 +247,14 @@ public class PurchaseOrderReturn_ConfirmationController implements Initializable
                 .action("VOID", btnVoid)
                 .action("ATTACH", btnAddAttachment, btnRemoveAttachment)
                 .apply();
+        //WI-0025 (PR-01): shortcuts work only while their button is shown and enabled
+        ScreenShortcuts.on(apMainAnchor)
+                .add(btnRetrieve, "Shortcut+R")
+                .add(btnUpdate, "Shortcut+E")
+                .add(btnSave, "Shortcut+S")
+                .add(btnCancel, "Esc")
+                .add(btnConfirm, "F10")
+                .add(btnPrint, "Shortcut+P");
     }
 
     /** cas-app asks before closing the tab or switching while a transaction is new or being edited. */

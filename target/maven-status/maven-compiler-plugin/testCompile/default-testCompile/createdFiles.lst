@@ -12,6 +12,7 @@ ph\com\guanzongroup\cas\porc\integration\ReceivingSerialItBase.class
 ph\com\guanzongroup\cas\porc\ui\ReceivingUnitTypeFieldTest.class
 ph\com\guanzongroup\cas\porc\validator\ReceivingLineRulesTest.class
 ph\com\guanzongroup\cas\porc\services\PorcModelsTest.class
+ph\com\guanzongroup\cas\porc\ui\ReturnReviewFixesTest.class
 ph\com\guanzongroup\cas\porc\validator\ReceivingUnitTypesTest.class
 ph\com\guanzongroup\cas\porc\integration\ReceivingFoodGeneralIT.class
 ph\com\guanzongroup\cas\porc\ui\PurchaseOrderReturnReportScreenTest.class

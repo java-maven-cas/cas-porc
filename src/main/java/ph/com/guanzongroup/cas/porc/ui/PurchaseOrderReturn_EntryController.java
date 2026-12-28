@@ -11,6 +11,7 @@ import ph.com.guanzongroup.appdriver.agent.screen.ScreenInterface;
 import ph.com.guanzongroup.cas.porc.ui.model.ModelPurchaseOrderReturn_Detail;
 import ph.com.guanzongroup.cas.porc.ui.utility.CustomCommonUtil;
 import ph.com.guanzongroup.cas.porc.ui.utility.JFXUtil;
+import ph.com.guanzongroup.cas.porc.ui.utility.ScreenShortcuts;
 import java.net.URL;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -29,6 +30,8 @@ import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -224,6 +227,14 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
                 .action("UPDATE", btnUpdate)
                 .action("ATTACH", btnAddAttachment, btnRemoveAttachment)
                 .apply();
+        //WI-0025 (PR-01): shortcuts work only while their button is shown and enabled
+        ScreenShortcuts.on(apMainAnchor)
+                .add(btnNew, "Shortcut+N")
+                .add(btnBrowse, "Shortcut+O")
+                .add(btnUpdate, "Shortcut+E")
+                .add(btnSave, "Shortcut+S")
+                .add(btnCancel, "Esc")
+                .add(btnPrint, "Shortcut+P");
     }
 
     /** cas-app asks before closing the tab or switching while a transaction is new or being edited. */
@@ -678,6 +689,12 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
             switch (event.getCode()) {
                 case TAB:
                 case ENTER:
+                    //WI-0025 (SU-02): Enter on an empty unit line searches the unit, like F3
+                    if (event.getCode() == KeyCode.ENTER && isUnitField(lsID) && lineHasNoItem()) {
+                        event.consume();
+                        searchSerial(txtField, lsValue);
+                        return;
+                    }
                     pbEntered = true;
                     CommonUtils.SetNextFocus(txtField);
                     event.consume();
@@ -767,7 +784,7 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
                                 ShowMessageFX.Warning(null, pxeModuleName, (String) poJSON.get("message"));
                                 tfReferenceNo.setText("");
                             } else {
-                                JFXUtil.focusFirstTextField(apDetail);
+                                focusFirstDetailField();
                             }
                             loadRecordMaster();
                             break;
@@ -789,7 +806,7 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
                                 ShowMessageFX.Warning(null, pxeModuleName, (String) poJSON.get("message"));
                                 tfPOReceivingNo.setText("");
                             } else {
-                                JFXUtil.focusFirstTextField(apDetail);
+                                focusFirstDetailField();
                             }
                             loadRecordMaster();
                             break;
@@ -1030,6 +1047,55 @@ public class PurchaseOrderReturn_EntryController implements Initializable, Scree
             }
         }
         return poPurchaseReturnController.PurchaseOrderReturn().Detail(fnRow).Inventory().getBarCode();
+    }
+
+    /** The unit search fields (engine / frame / plate / CS no, IMEI). */
+    static boolean isUnitField(String fsId) {
+        return "tfEngineNo".equals(fsId) || "tfFrameNo".equals(fsId) || "tfPlateNo".equals(fsId)
+                || "tfCSNo".equals(fsId) || "tfIMEINo".equals(fsId);
+    }
+
+    /** The current line has no item yet (a unit can still be picked on it). */
+    private boolean lineHasNoItem() {
+        PurchaseOrderReturn loReturn = poPurchaseReturnController.PurchaseOrderReturn();
+        if (pnDetail < 0 || pnDetail >= loReturn.getDetailCount()) {
+            return false;
+        }
+        String lsStockId = loReturn.Detail(pnDetail).getStockId();
+        return lsStockId == null || lsStockId.isEmpty();
+    }
+
+    /**
+     * WI-0025 (SU-02): after the receiving is picked, the first field of the line
+     * that is shown and enabled gets the focus. Barcode is hidden for MC and Car
+     * units, so the old "first text field" put the focus on a hidden field.
+     */
+    private void focusFirstDetailField() {
+        Platform.runLater(() -> {
+            TextField loField = firstUsableField(apDetail);
+            if (loField != null) {
+                loField.requestFocus();
+            }
+        });
+    }
+
+    /** The first text field under foParent that is shown (hidden branches are skipped) and enabled. */
+    static TextField firstUsableField(Parent foParent) {
+        for (Node loNode : foParent.getChildrenUnmodifiable()) {
+            if (!loNode.isVisible() || loNode.isDisabled()) {
+                continue;
+            }
+            if (loNode instanceof TextField) {
+                return (TextField) loNode;
+            }
+            if (loNode instanceof Parent) {
+                TextField loField = firstUsableField((Parent) loNode);
+                if (loField != null) {
+                    return loField;
+                }
+            }
+        }
+        return null;
     }
 
     /** Units: the returned unit by its engine / frame / plate / CS no or IMEI (integsys MC / Car / MP). */

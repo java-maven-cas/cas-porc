@@ -26,7 +26,8 @@ public class OfficerRetryTest {
 
     /** The officer's ID is read, then (after comments only) the matrix approval is recorded. */
     private static final Pattern RETRY = Pattern.compile(
-            "String lsUserIDxx = poJSON\\.get\\(\"sUserIDxx\"\\)\\.toString\\(\\);\\s*(?://[^\\n]*\\s*)*"
+            "String lsUserIDxx = poJSON\\.get\\(\"sUserIDxx\"\\)\\.toString\\(\\);\\s*"
+            + "(?:int lnOfficerLevel = [^;]*;\\s*)?(?://[^\\n]*\\s*)*"
             + "poJSON = MatrixAuth\\.authorize\\(poGRider, \\w+, [^;]*?, ([^;]*?)\\);");
 
     @Test

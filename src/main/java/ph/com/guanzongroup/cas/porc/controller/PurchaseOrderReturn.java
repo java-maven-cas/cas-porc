@@ -94,6 +94,9 @@ import ph.com.guanzongroup.cas.fund.status.CachePayableStatus;
 public class PurchaseOrderReturn extends Transaction{
     private boolean pbIsFinance = false;
     private boolean pbIsPrint = false;
+    //WI-0025 (D5): user level of the officer who approved in the current Confirm / Cancel
+    //Return, so seekSupervisor does not ask a second time (tester: approval appeared twice)
+    private int pnApprovingLevel = 0;
     private String psIndustryId = "";
     private String psCompanyId = "";
     private String psCategorCd = "";
@@ -161,6 +164,7 @@ public class PurchaseOrderReturn extends Transaction{
                     return poJSON;
                }
                setApproving(lsUserIDxx);
+               pnApprovingLevel = lnUserLevl;
             }
             //needs authorization thru authorization matrix
             else{
@@ -251,6 +255,7 @@ public class PurchaseOrderReturn extends Transaction{
         poJSON = new JSONObject();
 
         String lsStatus = PurchaseOrderReturnStatus.CONFIRMED;
+        pnApprovingLevel = 0; //WI-0025 (D5): no officer has approved this call yet
         boolean lbConfirm = true;
 
         //Make sure edit mode is ready
@@ -311,6 +316,7 @@ public class PurchaseOrderReturn extends Transaction{
 
                             //check if approving officer is authorized
                             String lsUserIDxx = poJSON.get("sUserIDxx").toString();
+                            int lnOfficerLevel = Integer.parseInt(poJSON.get("nUserLevl").toString());
                             //check if current user is authorized to approved this transaction
                             poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), lsUserIDxx);
                             //user is not authorized
@@ -318,6 +324,7 @@ public class PurchaseOrderReturn extends Transaction{
                                 return poJSON;
                             }
                             setApproving(lsUserIDxx);
+                            pnApprovingLevel = lnOfficerLevel; //WI-0025 (D5): seekSupervisor asks no second time
                         }
                     }
 
@@ -891,6 +898,7 @@ public class PurchaseOrderReturn extends Transaction{
         poJSON = new JSONObject();
 
         String lsStatus = PurchaseOrderReturnStatus.CANCELLED;
+        pnApprovingLevel = 0; //WI-0025 (D5): no officer has approved this call yet
         boolean lbCancelled = true;
 
         //Make sure that edit mode is ready
@@ -957,6 +965,7 @@ public class PurchaseOrderReturn extends Transaction{
 
                             //check if approving officer is authorized
                             String lsUserIDxx = poJSON.get("sUserIDxx").toString();
+                            int lnOfficerLevel = Integer.parseInt(poJSON.get("nUserLevl").toString());
                             //check if current user is authorized to approved this transaction
                             poJSON = MatrixAuth.authorize(poGRider, check, (String) loJson.get("sAuthType"), lsUserIDxx);
                             //user is not authorized
@@ -964,6 +973,7 @@ public class PurchaseOrderReturn extends Transaction{
                                 return poJSON;
                             }
                             setApproving(lsUserIDxx);
+                            pnApprovingLevel = lnOfficerLevel; //WI-0025 (D5): seekSupervisor asks no second time
                         }
                     }
 
@@ -2198,6 +2208,10 @@ public class PurchaseOrderReturn extends Transaction{
      */
     private JSONObject seekSupervisor() {
         if (PurchaseOrderReturnRules.isApprover(poGRider.getUserLevel())) {
+            return PurchaseOrderReturnRules.ok();
+        }
+        //an officer of supervisor level already approved this Confirm / Cancel Return: ask once only
+        if (PurchaseOrderReturnRules.isApprover(pnApprovingLevel)) {
             return PurchaseOrderReturnRules.ok();
         }
         JSONObject loJSON = ShowDialogFX.getUserApproval(poGRider);

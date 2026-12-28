@@ -10,6 +10,7 @@ import ph.com.guanzongroup.appdriver.agent.screen.ScreenInterface;
 import ph.com.guanzongroup.cas.porc.ui.model.ModelPurchaseOrderReturn_Detail;
 import ph.com.guanzongroup.cas.porc.ui.utility.CustomCommonUtil;
 import ph.com.guanzongroup.cas.porc.ui.utility.JFXUtil;
+import ph.com.guanzongroup.cas.porc.ui.utility.ScreenShortcuts;
 import java.net.URL;
 import java.sql.SQLException;
 import java.util.ResourceBundle;
@@ -201,6 +202,10 @@ public class PurchaseOrderReturn_HistoryController implements Initializable, Scr
             poPurchaseReturnController.PurchaseOrderReturn().setWithUI(true);
             loadRecordSearch();
         });
+        //WI-0025 (PR-01): shortcuts work only while their button is shown and enabled
+        ScreenShortcuts.on(apMainAnchor)
+                .add(btnBrowse, "Shortcut+O")
+                .add(btnPrint, "Shortcut+P");
     }
 
     @Override
